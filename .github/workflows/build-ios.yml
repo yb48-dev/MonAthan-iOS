@@ -1,0 +1,22 @@
+name: Build Unsigned iOS IPA
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate Xcode Project
+        run: xcodegen generate
+      - name: Build Unsigned IPA
+        run: |
+          xcodebuild -project MonAthan.xcodeproj -scheme MonAthan -configuration Release -sdk iphoneos CODE_SIGNING_ALLOWED=NO CONFIGURATION_BUILD_DIR=build
+          mkdir -p Payload
+          cp -r build/MonAthan.app Payload/
+          zip -r MonAthan-iOS.ipa Payload
+      - name: Upload IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MonAthan-iOS
+          path: MonAthan-iOS.ipa

@@ -1,0 +1,35 @@
+name: MonAthan
+options:
+  bundleIdPrefix: com.exemple
+targets:
+  MonAthan:
+    type: application
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources: [Sources]
+    resources: [Resources]
+    dependencies:
+      - target: MonAthanWidget
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: "تنبه للأذان"
+        UILaunchScreen: {}
+        NSLocationWhenInUseUsageDescription: "نحتاج إلى موقعك لتحديد اتجاه القبلة بدقة"
+        UIBackgroundModes: [audio]
+  MonAthanWidget:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - WidgetSources
+      - Sources/PrayerEngine.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.exemple.MonAthan.Widget
+    info:
+      path: WidgetInfo.plist
+      properties:
+        CFBundleDisplayName: "تنبه للأذان"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
