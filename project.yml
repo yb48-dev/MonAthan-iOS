@@ -7,7 +7,7 @@ targets:
     platform: iOS
     deploymentTarget: "16.0"
     sources: [Sources]
-    resources: [Resources]
+    resources: [Resources, Assets.xcassets]
     dependencies:
       - target: MonAthanWidget
     info:
