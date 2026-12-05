@@ -1,4 +1,6 @@
 import Foundation
+import SwiftUI
+import CoreText
 import AVFoundation
 import UserNotifications
 import WidgetKit
@@ -13,6 +15,7 @@ struct MethodInfo: Identifiable {
 class PrayerEngine: ObservableObject {
     static let shared = PrayerEngine()
     var player: AVAudioPlayer?
+    private var loadedFontNames: [Int: String] = [:]
 
     let cities = [
         CityInfo(id: 0, countryAr: "المغرب", ar: "المنصورية", lat: 33.6835, lng: -7.2919, tzId: "Africa/Casablanca"),
@@ -69,6 +72,14 @@ class PrayerEngine: ObservableObject {
         MethodInfo(id: 4, ar: "أمريكا الشمالية / أوروبا (15° / 15°)", fajr: 15.0, isha: 15.0, ishaMin: 0, margin: 0.0)
     ]
 
+    let fontsList = [
+        "الخط الافتراضي (عريض)",
+        "خط الرباط (Rabat)",
+        "خط أميري (Amiri)",
+        "الخط المغربي (Almaghribi)",
+        "خط حسيني نستعليق (Hussaini)"
+    ]
+
     let prayerOrder = ["Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha"]
     let arabicNames = ["Fajr": "الفجر", "Sunrise": "الشروق", "Dhuhr": "الظهر", "Asr": "العصر", "Maghrib": "المغرب", "Isha": "العشاء"]
 
@@ -78,6 +89,7 @@ class PrayerEngine: ObservableObject {
     @Published var soundNormal: Int = UserDefaults.standard.integer(forKey: "sound_normal") { didSet { UserDefaults.standard.set(soundNormal, forKey: "sound_normal"); refreshAll() } }
     @Published var soundFajr: Int = UserDefaults.standard.object(forKey: "sound_fajr") as? Int ?? 2 { didSet { UserDefaults.standard.set(soundFajr, forKey: "sound_fajr"); refreshAll() } }
     @Published var themeIdx: Int = UserDefaults.standard.integer(forKey: "theme_idx") { didSet { UserDefaults.standard.set(themeIdx, forKey: "theme_idx") } }
+    @Published var fontIdx: Int = UserDefaults.standard.integer(forKey: "font_idx") { didSet { UserDefaults.standard.set(fontIdx, forKey: "font_idx") } }
     @Published var volume: Float = UserDefaults.standard.object(forKey: "volume") as? Float ?? 0.8 { didSet { UserDefaults.standard.set(volume, forKey: "volume"); player?.volume = volume } }
     @Published var enableFajr: Bool = UserDefaults.standard.object(forKey: "enable_Fajr") as? Bool ?? true { didSet { UserDefaults.standard.set(enableFajr, forKey: "enable_Fajr"); scheduleNotifications() } }
     @Published var enableDhuhr: Bool = UserDefaults.standard.object(forKey: "enable_Dhuhr") as? Bool ?? true { didSet { UserDefaults.standard.set(enableDhuhr, forKey: "enable_Dhuhr"); scheduleNotifications() } }
@@ -85,12 +97,34 @@ class PrayerEngine: ObservableObject {
     @Published var enableMaghrib: Bool = UserDefaults.standard.object(forKey: "enable_Maghrib") as? Bool ?? true { didSet { UserDefaults.standard.set(enableMaghrib, forKey: "enable_Maghrib"); scheduleNotifications() } }
     @Published var enableIsha: Bool = UserDefaults.standard.object(forKey: "enable_Isha") as? Bool ?? true { didSet { UserDefaults.standard.set(enableIsha, forKey: "enable_Isha"); scheduleNotifications() } }
     @Published var enableReminder: Bool = UserDefaults.standard.object(forKey: "enable_reminder") as? Bool ?? true { didSet { UserDefaults.standard.set(enableReminder, forKey: "enable_reminder"); scheduleNotifications() } }
+    @Published var customBgData: Data? = UserDefaults.standard.data(forKey: "custom_bg") { didSet { UserDefaults.standard.set(customBgData, forKey: "custom_bg") } }
     @Published var isPlaying = false
     @Published var timings: [String: String] = [:]
 
     init() {
+        registerBundledFonts()
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { _, _ in }
         refreshAll()
+    }
+
+    private func registerBundledFonts() {
+        let files = [1: "font_rabat", 2: "font_amiri", 3: "font_almaghribi", 4: "font_hussaini"]
+        for (idx, base) in files {
+            if let url = Bundle.main.url(forResource: base, withExtension: "ttf") {
+                CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+                if let provider = CGDataProvider(url: url as CFURL), let cgFont = CGFont(provider) {
+                    let ctFont = CTFontCreateWithGraphicsFont(cgFont, 18, nil, nil)
+                    loadedFontNames[idx] = CTFontCopyPostScriptName(ctFont) as String
+                }
+            }
+        }
+    }
+
+    func appFont(size: CGFloat, bold: Bool = true) -> Font {
+        if let name = loadedFontNames[fontIdx] {
+            return .custom(name, size: size)
+        }
+        return bold ? .system(size: size, weight: .bold) : .system(size: size)
     }
 
     func refreshAll() {
@@ -165,14 +199,32 @@ class PrayerEngine: ObservableObject {
             let fileBase = (key == "Fajr" ? soundFajr : soundNormal) == 1 ? "a1" : ((key == "Fajr" ? soundFajr : soundNormal) == 2 ? "a17" : "a0")
             content.sound = UNNotificationSound(named: UNNotificationSoundName("\(fileBase)_notif.m4a"))
             center.add(UNNotificationRequest(identifier: "athan_\(key)", content: content, trigger: UNCalendarNotificationTrigger(dateMatching: dc, repeats: true)))
+
+            if enableReminder {
+                let totalMin = (parts[0] * 60 + parts[1] - 5 + 1440) % 1440
+                var dcRem = DateComponents(); dcRem.hour = totalMin / 60; dcRem.minute = totalMin % 60
+                let remContent = UNMutableNotificationContent()
+                remContent.title = "تنبيه الصلاة"
+                remContent.body = "تبقى 5 دقائق على صلاة \(arabicNames[key] ?? key)"
+                remContent.sound = .default
+                center.add(UNNotificationRequest(identifier: "rem_\(key)", content: remContent, trigger: UNCalendarNotificationTrigger(dateMatching: dcRem, repeats: true)))
+            }
         }
     }
 
     func playAthan(isFajr: Bool = false) {
         stopAthan()
         let idx = isFajr ? soundFajr : soundNormal
-        let name = idx == 1 ? "a1" : (idx == 2 ? "a17" : "a0")
-        guard let url = Bundle.main.url(forResource: name, withExtension: "mp3") else { return }
+        let customKey = isFajr ? "custom_fajr_file" : "custom_normal_file"
+        var audioUrl: URL? = nil
+        if idx == 3, let fileName = UserDefaults.standard.string(forKey: customKey) {
+            let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            audioUrl = docs.appendingPathComponent(fileName)
+        } else {
+            let name = idx == 1 ? "a1" : (idx == 2 ? "a17" : "a0")
+            audioUrl = Bundle.main.url(forResource: name, withExtension: "mp3")
+        }
+        guard let url = audioUrl else { return }
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
         try? AVAudioSession.sharedInstance().setActive(true)
         player = try? AVAudioPlayer(contentsOf: url); player?.volume = volume; player?.play()

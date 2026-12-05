@@ -1,5 +1,7 @@
 import SwiftUI
 import CoreLocation
+import PhotosUI
+import UniformTypeIdentifiers
 
 class CompassManager: NSObject, ObservableObject, CLLocationManagerDelegate {
     private let lm = CLLocationManager()
@@ -22,68 +24,98 @@ struct ContentView: View {
     @State var tasbih = UserDefaults.standard.integer(forKey: "tasbih")
     let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
+    var isDark: Bool { engine.themeIdx == 3 || engine.themeIdx == 4 }
+
     var body: some View {
         ZStack(alignment: .top) {
             LinearGradient(
-                colors: engine.themeIdx == 3 ? [.black, Color(red: 0.08, green: 0.12, blue: 0.22)]
-                    : (engine.themeIdx == 2 ? [Color(red: 0.7, green: 0.95, blue: 0.88), .white]
-                    : [Color(red: 0.7, green: 0.9, blue: 0.99), .white]),
+                colors: engine.themeIdx == 3 ? [Color(red: 0.05, green: 0.07, blue: 0.09), Color(red: 0.1, green: 0.14, blue: 0.18)]
+                    : (engine.themeIdx == 2 ? [Color(red: 0.7, green: 0.87, blue: 0.86), Color(red: 0.88, green: 0.95, blue: 0.95)]
+                    : [Color(red: 0.7, green: 0.9, blue: 0.99), Color(red: 0.88, green: 0.96, blue: 1.0), .white]),
                 startPoint: .top, endPoint: .bottom
             ).ignoresSafeArea()
 
             if engine.themeIdx == 0, let uiImg = UIImage(named: "hassan2.png") {
                 Image(uiImage: uiImg)
-                    .resizable()
-                    .scaledToFill()
-                    .frame(height: 240)
-                    .clipped()
-                    .opacity(0.45)
-                    .ignoresSafeArea()
+                    .resizable().scaledToFill().frame(height: 250).clipped().opacity(0.6).ignoresSafeArea()
+            } else if engine.themeIdx == 4, let data = engine.customBgData, let uiImg = UIImage(data: data) {
+                Image(uiImage: uiImg)
+                    .resizable().scaledToFill().ignoresSafeArea()
             }
 
-            VStack(spacing: 14) {
-                HStack(spacing: 16) {
+            VStack(spacing: 12) {
+                HStack(spacing: 18) {
                     Spacer()
-                    Button { showTools = true } label: { Image(systemName: "safari.fill").font(.title2).foregroundColor(.blue) }
+                    Button { showTools = true } label: {
+                        Image(systemName: "safari.fill").font(.title2).foregroundColor(Color(red: 0.01, green: 0.53, blue: 0.82))
+                    }
                     Image(systemName: engine.isPlaying ? "speaker.slash.fill" : "speaker.wave.2.fill")
-                        .font(.title2).foregroundColor(engine.isPlaying ? .orange : .teal)
+                        .font(.title2).foregroundColor(engine.isPlaying ? .orange : Color(red: 0.0, green: 0.41, blue: 0.36))
                         .onTapGesture {
                             if engine.isPlaying { engine.stopAthan() }
                             else { DispatchQueue.main.asyncAfter(deadline: .now() + 5) { engine.playAthan() } }
                         }
                         .onLongPressGesture(minimumDuration: 2.0) { showVolume = true }
-                    Button { showSettings = true } label: { Image(systemName: "gearshape.fill").font(.title2).foregroundColor(.gray) }
-                    Button { engine.stopAthan(); exit(0) } label: { Image(systemName: "power").font(.title2).foregroundColor(.red) }
-                }.padding(.horizontal)
-
-                Text(engine.cities[engine.cityIdx].ar).font(.largeTitle.bold()).foregroundColor(engine.themeIdx == 3 ? .cyan : Color(red: 0.0, green: 0.34, blue: 0.6))
-                Text(engine.hijriDateArabic()).font(.headline).foregroundColor(.teal)
-
-                Text(nextPrayerText()).font(.title3.bold()).multilineTextAlignment(.center).padding()
-                    .frame(maxWidth: .infinity).background(.ultraThinMaterial).cornerRadius(16)
-
-                VStack(spacing: 12) {
-                    ForEach(engine.prayerOrder, id: \.self) { key in
-                        Text("\(engine.arabicNames[key] ?? key) : \(engine.timings[key] ?? "--:--")").font(.title2.bold())
+                    Button { showSettings = true } label: {
+                        Image(systemName: "gearshape.fill").font(.title2).foregroundColor(Color(red: 0.27, green: 0.35, blue: 0.39))
                     }
-                }.padding().frame(maxWidth: .infinity, maxHeight: .infinity).background(.ultraThinMaterial).cornerRadius(16)
-            }.padding()
+                    Button { engine.stopAthan(); exit(0) } label: {
+                        Image(systemName: "power").font(.title2).foregroundColor(Color(red: 0.83, green: 0.18, blue: 0.18))
+                    }
+                }.padding(.horizontal, 4)
+
+                Text(engine.cities[engine.cityIdx].ar)
+                    .font(engine.appFont(size: 32))
+                    .foregroundColor(isDark ? Color(red: 0.31, green: 0.76, blue: 0.97) : Color(red: 0.0, green: 0.34, blue: 0.61))
+
+                Text(engine.hijriDateArabic())
+                    .font(engine.appFont(size: 18))
+                    .foregroundColor(isDark ? Color(red: 0.5, green: 0.8, blue: 0.77) : Color(red: 0.0, green: 0.41, blue: 0.36))
+
+                Text(nextPrayerText())
+                    .font(engine.appFont(size: 20))
+                    .multilineTextAlignment(.center)
+                    .foregroundColor(isDark ? Color(red: 0.88, green: 0.95, blue: 0.95) : Color(red: 0.0, green: 0.3, blue: 0.25))
+                    .padding(14)
+                    .frame(maxWidth: .infinity)
+                    .background(isDark ? Color.black.opacity(0.65) : Color.white.opacity(0.88))
+                    .cornerRadius(16)
+                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(isDark ? Color.cyan.opacity(0.4) : Color(red: 0.5, green: 0.8, blue: 0.77), lineWidth: 1.5))
+
+                VStack(spacing: 10) {
+                    ForEach(engine.prayerOrder, id: \.self) { key in
+                        Text("\(engine.arabicNames[key] ?? key) : \(engine.timings[key] ?? "--:--")")
+                            .font(engine.appFont(size: 23))
+                            .foregroundColor(isDark ? .white : Color(red: 0.1, green: 0.14, blue: 0.49))
+                    }
+                }
+                .padding(.vertical, 16)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(isDark ? Color.black.opacity(0.65) : Color.white.opacity(0.88))
+                .cornerRadius(16)
+                .overlay(RoundedRectangle(cornerRadius: 16).stroke(isDark ? Color.cyan.opacity(0.4) : Color(red: 0.5, green: 0.8, blue: 0.77), lineWidth: 1.5))
+            }
+            .padding()
         }
         .onReceive(timer) { now = $0 }
         .sheet(isPresented: $showSettings) { SettingsView(engine: engine) }
         .confirmationDialog("أدوات إضافية", isPresented: $showTools) {
-            Button("اتجاه القبلة") { activeTool = 1 }
-            Button("التقويم الشهري") { activeTool = 2 }
-            Button("السبحة الإلكترونية") { activeTool = 3 }
+            Button("1. اتجاه القبلة (Boussole Qibla)") { activeTool = 1 }
+            Button("2. التقويم الشهري (Calendrier du mois)") { activeTool = 2 }
+            Button("3. السبحة الإلكترونية (Compteur Tasbih)") { activeTool = 3 }
         }
         .sheet(isPresented: Binding(get: { activeTool > 0 }, set: { if !$0 { activeTool = 0 } })) {
             if activeTool == 1 { QiblaView(city: engine.cities[engine.cityIdx]) }
             else if activeTool == 2 { MonthlyView(engine: engine) }
             else { TasbihView(count: $tasbih) }
         }
-        .alert("ضبط الصوت", isPresented: $showVolume) {
-            Button("موافق", role: .cancel) {}
-        } message: { Text("مستوى الصوت: \(Int(engine.volume * 100))%") }
+        .sheet(isPresented: $showVolume) {
+            VStack(spacing: 20) {
+                Text("مستوى صوت الأذان : \(Int(engine.volume * 100))%").font(engine.appFont(size: 20))
+                Slider(value: $engine.volume, in: 0...1).padding()
+                Button("موافق") { showVolume = false }.buttonStyle(.borderedProminent)
+            }.padding().presentationDetents([.height(220)])
+        }
     }
 
     func nextPrayerText() -> String {
@@ -106,35 +138,51 @@ struct SettingsView: View {
     @ObservedObject var engine: PrayerEngine
     @Environment(\.dismiss) var dismiss
     @State private var selectedCountry: String = ""
+    @State private var selectedPhoto: PhotosPickerItem? = nil
+    @State private var pickingAudioForFajr = false
+    @State private var showFileImporter = false
+
     var countries: [String] {
         var list: [String] = []
         for c in engine.cities where !list.contains(c.countryAr) { list.append(c.countryAr) }
         return list
     }
+
     var body: some View {
         NavigationView {
             Form {
-                Picker("1. الدولة", selection: $selectedCountry) {
-                    ForEach(countries, id: \.self) { Text($0).tag($0) }
+                Section(header: Text("1. اختيار الدولة والمدينة").font(engine.appFont(size: 16))) {
+                    Picker("الدولة", selection: $selectedCountry) {
+                        ForEach(countries, id: \.self) { Text($0).tag($0) }
+                    }
+                    .onAppear { selectedCountry = engine.cities[engine.cityIdx].countryAr }
+                    .onChange(of: selectedCountry) { newC in
+                        if let first = engine.cities.first(where: { $0.countryAr == newC }) { engine.cityIdx = first.id }
+                    }
+                    Picker("المدينة", selection: $engine.cityIdx) {
+                        ForEach(engine.cities.filter { $0.countryAr == selectedCountry }) { Text($0.ar).tag($0.id) }
+                    }
                 }
-                .onAppear { selectedCountry = engine.cities[engine.cityIdx].countryAr }
-                .onChange(of: selectedCountry) { newC in
-                    if let first = engine.cities.first(where: { $0.countryAr == newC }) { engine.cityIdx = first.id }
+
+                Section(header: Text("2. طريقة الحساب والتوقيت").font(engine.appFont(size: 16))) {
+                    Picker("طريقة الحساب", selection: $engine.methodIdx) { ForEach(engine.methods) { Text($0.ar).tag($0.id) } }
+                    Picker("التوقيت الصيفي", selection: $engine.dstMode) {
+                        Text("تلقائي (حسب المدينة)").tag(0); Text("إضافة ساعة (+1h)").tag(1); Text("إنقاص ساعة (-1h)").tag(2)
+                    }
                 }
-                Picker("المدينة", selection: $engine.cityIdx) {
-                    ForEach(engine.cities.filter { $0.countryAr == selectedCountry }) { Text($0.ar).tag($0.id) }
+
+                Section(header: Text("3. أصوات الأذان").font(engine.appFont(size: 16))) {
+                    Picker("صوت الصلوات العادية", selection: $engine.soundNormal) {
+                        Text("أذان افتراضي (a0)").tag(0); Text("أذان 1 (a1)").tag(1); Text("أذان 17 (a17)").tag(2); Text("ملف مخصص من الهاتف").tag(3)
+                    }
+                    Button("اختر ملف MP3 من الهاتف (العادي)") { pickingAudioForFajr = false; showFileImporter = true }
+                    Picker("صوت أذان الفجر", selection: $engine.soundFajr) {
+                        Text("أذان افتراضي (a0)").tag(0); Text("أذان 1 (a1)").tag(1); Text("أذان 17 (a17)").tag(2); Text("ملف مخصص من الهاتف").tag(3)
+                    }
+                    Button("اختر ملف MP3 من الهاتف (الفجر)") { pickingAudioForFajr = true; showFileImporter = true }
                 }
-                Picker("2. طريقة الحساب", selection: $engine.methodIdx) { ForEach(engine.methods) { Text($0.ar).tag($0.id) } }
-                Picker("3. التوقيت الصيفي", selection: $engine.dstMode) {
-                    Text("تلقائي (حسب المدينة)").tag(0); Text("إضافة ساعة (+1h)").tag(1); Text("إنقاص ساعة (-1h)").tag(2)
-                }
-                Picker("4. صوت الأذان العادي", selection: $engine.soundNormal) {
-                    Text("a0.mp3").tag(0); Text("a1.mp3").tag(1); Text("a17.mp3").tag(2)
-                }
-                Picker("صوت أذان الفجر", selection: $engine.soundFajr) {
-                    Text("a0.mp3").tag(0); Text("a1.mp3").tag(1); Text("a17.mp3").tag(2)
-                }
-                Section(header: Text("5. تفعيل الأذان لكل صلاة")) {
+
+                Section(header: Text("4. تفعيل الأذان لكل صلاة").font(engine.appFont(size: 16))) {
                     Toggle("أذان الفجر", isOn: $engine.enableFajr)
                     Toggle("أذان الظهر", isOn: $engine.enableDhuhr)
                     Toggle("أذان العصر", isOn: $engine.enableAsr)
@@ -142,16 +190,43 @@ struct SettingsView: View {
                     Toggle("أذان العشاء", isOn: $engine.enableIsha)
                     Toggle("تذكير قبل الصلاة بـ 5 دقائق", isOn: $engine.enableReminder)
                 }
-                Picker("6. المظهر والألوان", selection: $engine.themeIdx) {
-                    Text("المسجد + أزرق سماوي").tag(0)
-                    Text("أزرق سماوي نقي").tag(1)
-                    Text("أخضر زمردي").tag(2)
-                    Text("ليلي داكن").tag(3)
+
+                Section(header: Text("5. الخلفية ونوع الخط").font(engine.appFont(size: 16))) {
+                    Picker("المظهر والألوان", selection: $engine.themeIdx) {
+                        Text("المسجد + أزرق سماوي").tag(0)
+                        Text("أزرق سماوي نقي").tag(1)
+                        Text("أخضر زمردي").tag(2)
+                        Text("ليلي داكن").tag(3)
+                        Text("صورة خلفية مخصصة").tag(4)
+                    }
+                    PhotosPicker("اختر صورة خلفية من الصور", selection: $selectedPhoto, matching: .images)
+                        .onChange(of: selectedPhoto) { item in
+                            Task {
+                                if let data = try? await item?.loadTransferable(type: Data.self) {
+                                    engine.customBgData = data; engine.themeIdx = 4
+                                }
+                            }
+                        }
+                    Picker("نوع الخط (Police)", selection: $engine.fontIdx) {
+                        ForEach(0..<engine.fontsList.count, id: \.self) { idx in Text(engine.fontsList[idx]).tag(idx) }
+                    }
+                    Slider(value: $engine.volume, in: 0...1) { Text("الصوت") }
                 }
-                Slider(value: $engine.volume, in: 0...1) { Text("مستوى الصوت") }
             }
+            .font(engine.appFont(size: 16, bold: false))
             .navigationTitle("إعدادات الأذان")
-            .toolbar { Button("تم") { dismiss() } }
+            .toolbar { Button("حفظ والعودة") { dismiss() } }
+            .fileImporter(isPresented: $showFileImporter, allowedContentTypes: [.audio]) { res in
+                if case .success(let url) = res, url.startAccessingSecurityScopedResource() {
+                    defer { url.stopAccessingSecurityScopedResource() }
+                    let destName = pickingAudioForFajr ? "custom_fajr.mp3" : "custom_normal.mp3"
+                    let destUrl = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent(destName)
+                    try? FileManager.default.removeItem(at: destUrl)
+                    try? FileManager.default.copyItem(at: url, to: destUrl)
+                    UserDefaults.standard.set(destName, forKey: pickingAudioForFajr ? "custom_fajr_file" : "custom_normal_file")
+                    if pickingAudioForFajr { engine.soundFajr = 3 } else { engine.soundNormal = 3 }
+                }
+            }
         }
     }
 }
