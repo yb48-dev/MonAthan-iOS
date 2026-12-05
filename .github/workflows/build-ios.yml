@@ -11,13 +11,16 @@ jobs:
         run: xcodegen generate
       - name: Build Unsigned IPA
         run: |
-          xcodebuild -project MonAthan.xcodeproj -scheme MonAthan -configuration Release -sdk iphoneos CODE_SIGNING_ALLOWED=NO CONFIGURATION_BUILD_DIR=build
-          cp -r Resources/* build/MonAthan.app/
+          xcodebuild -project MonAthan.xcodeproj -scheme MonAthan -configuration Release -sdk iphoneos CODE_SIGNING_ALLOWED=NO CONFIGURATION_BUILD_DIR="$PWD/build"
+          cp -fv "$PWD"/Resources/* "$PWD/build/MonAthan.app/"
+          mkdir -p "$PWD/build/MonAthan.app/PlugIns"
+          cp -rfv "$PWD/build/MonAthanWidget.appex" "$PWD/build/MonAthan.app/PlugIns/" || true
           mkdir -p Payload
-          cp -r build/MonAthan.app Payload/
+          cp -rf "$PWD/build/MonAthan.app" Payload/
           zip -r MonAthan-iOS.ipa Payload
+          ls -lh MonAthan-iOS.ipa
       - name: Upload IPA Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: MonAthan-iOS
+          name: MonAthan-iOS-Full
           path: MonAthan-iOS.ipa
