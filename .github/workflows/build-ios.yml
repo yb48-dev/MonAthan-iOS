@@ -12,6 +12,7 @@ jobs:
       - name: Build Unsigned IPA
         run: |
           xcodebuild -project MonAthan.xcodeproj -scheme MonAthan -configuration Release -sdk iphoneos CODE_SIGNING_ALLOWED=NO CONFIGURATION_BUILD_DIR=build
+          cp -r Resources/* build/MonAthan.app/
           mkdir -p Payload
           cp -r build/MonAthan.app Payload/
           zip -r MonAthan-iOS.ipa Payload
