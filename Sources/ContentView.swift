@@ -23,9 +23,25 @@ struct ContentView: View {
     let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     var body: some View {
-        ZStack {
-            LinearGradient(colors: engine.themeIdx == 3 ? [.black, Color(red: 0.1, green: 0.15, blue: 0.25)] : [Color(red: 0.7, green: 0.9, blue: 0.99), .white], startPoint: .top, endPoint: .bottom).ignoresSafeArea()
-            VStack(spacing: 16) {
+        ZStack(alignment: .top) {
+            LinearGradient(
+                colors: engine.themeIdx == 3 ? [.black, Color(red: 0.08, green: 0.12, blue: 0.22)]
+                    : (engine.themeIdx == 2 ? [Color(red: 0.7, green: 0.95, blue: 0.88), .white]
+                    : [Color(red: 0.7, green: 0.9, blue: 0.99), .white]),
+                startPoint: .top, endPoint: .bottom
+            ).ignoresSafeArea()
+
+            if engine.themeIdx == 0, let uiImg = UIImage(named: "hassan2.png") {
+                Image(uiImage: uiImg)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(height: 240)
+                    .clipped()
+                    .opacity(0.45)
+                    .ignoresSafeArea()
+            }
+
+            VStack(spacing: 14) {
                 HStack(spacing: 16) {
                     Spacer()
                     Button { showTools = true } label: { Image(systemName: "safari.fill").font(.title2).foregroundColor(.blue) }
@@ -118,8 +134,21 @@ struct SettingsView: View {
                 Picker("صوت أذان الفجر", selection: $engine.soundFajr) {
                     Text("a0.mp3").tag(0); Text("a1.mp3").tag(1); Text("a17.mp3").tag(2)
                 }
-                Picker("5. المظهر", selection: $engine.themeIdx) { Text("أزرق سماوي").tag(0); Text("ليلي داكن").tag(3) }
-                Slider(value: $engine.volume, in: 0...1) { Text("الصوت") }
+                Section(header: Text("5. تفعيل الأذان لكل صلاة")) {
+                    Toggle("أذان الفجر", isOn: $engine.enableFajr)
+                    Toggle("أذان الظهر", isOn: $engine.enableDhuhr)
+                    Toggle("أذان العصر", isOn: $engine.enableAsr)
+                    Toggle("أذان المغرب", isOn: $engine.enableMaghrib)
+                    Toggle("أذان العشاء", isOn: $engine.enableIsha)
+                    Toggle("تذكير قبل الصلاة بـ 5 دقائق", isOn: $engine.enableReminder)
+                }
+                Picker("6. المظهر والألوان", selection: $engine.themeIdx) {
+                    Text("المسجد + أزرق سماوي").tag(0)
+                    Text("أزرق سماوي نقي").tag(1)
+                    Text("أخضر زمردي").tag(2)
+                    Text("ليلي داكن").tag(3)
+                }
+                Slider(value: $engine.volume, in: 0...1) { Text("مستوى الصوت") }
             }
             .navigationTitle("إعدادات الأذان")
             .toolbar { Button("تم") { dismiss() } }

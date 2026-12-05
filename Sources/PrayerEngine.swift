@@ -79,6 +79,12 @@ class PrayerEngine: ObservableObject {
     @Published var soundFajr: Int = UserDefaults.standard.object(forKey: "sound_fajr") as? Int ?? 2 { didSet { UserDefaults.standard.set(soundFajr, forKey: "sound_fajr"); refreshAll() } }
     @Published var themeIdx: Int = UserDefaults.standard.integer(forKey: "theme_idx") { didSet { UserDefaults.standard.set(themeIdx, forKey: "theme_idx") } }
     @Published var volume: Float = UserDefaults.standard.object(forKey: "volume") as? Float ?? 0.8 { didSet { UserDefaults.standard.set(volume, forKey: "volume"); player?.volume = volume } }
+    @Published var enableFajr: Bool = UserDefaults.standard.object(forKey: "enable_Fajr") as? Bool ?? true { didSet { UserDefaults.standard.set(enableFajr, forKey: "enable_Fajr"); scheduleNotifications() } }
+    @Published var enableDhuhr: Bool = UserDefaults.standard.object(forKey: "enable_Dhuhr") as? Bool ?? true { didSet { UserDefaults.standard.set(enableDhuhr, forKey: "enable_Dhuhr"); scheduleNotifications() } }
+    @Published var enableAsr: Bool = UserDefaults.standard.object(forKey: "enable_Asr") as? Bool ?? true { didSet { UserDefaults.standard.set(enableAsr, forKey: "enable_Asr"); scheduleNotifications() } }
+    @Published var enableMaghrib: Bool = UserDefaults.standard.object(forKey: "enable_Maghrib") as? Bool ?? true { didSet { UserDefaults.standard.set(enableMaghrib, forKey: "enable_Maghrib"); scheduleNotifications() } }
+    @Published var enableIsha: Bool = UserDefaults.standard.object(forKey: "enable_Isha") as? Bool ?? true { didSet { UserDefaults.standard.set(enableIsha, forKey: "enable_Isha"); scheduleNotifications() } }
+    @Published var enableReminder: Bool = UserDefaults.standard.object(forKey: "enable_reminder") as? Bool ?? true { didSet { UserDefaults.standard.set(enableReminder, forKey: "enable_reminder"); scheduleNotifications() } }
     @Published var isPlaying = false
     @Published var timings: [String: String] = [:]
 
@@ -147,6 +153,8 @@ class PrayerEngine: ObservableObject {
         let center = UNUserNotificationCenter.current()
         center.removeAllPendingNotificationRequests()
         for key in prayerOrder where key != "Sunrise" {
+            let isEnabled = (key == "Fajr" && enableFajr) || (key == "Dhuhr" && enableDhuhr) || (key == "Asr" && enableAsr) || (key == "Maghrib" && enableMaghrib) || (key == "Isha" && enableIsha)
+            if !isEnabled { continue }
             guard let tStr = timings[key] else { continue }
             let parts = tStr.split(separator: ":").compactMap { Int($0) }
             guard parts.count == 2 else { continue }
