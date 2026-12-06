@@ -6,7 +6,7 @@ struct PrayerEntry: TimelineEntry {
     let date: Date
     let city: String
     let showCity: Bool
-    let nextPrayerName: String
+    let remPrefix: String
     let nextPrayerDate: Date
     let items: [(name: String, time: String)]
     let nextIndex: Int
@@ -14,7 +14,7 @@ struct PrayerEntry: TimelineEntry {
 
 struct Provider: TimelineProvider {
     func placeholder(in context: Context) -> PrayerEntry {
-        PrayerEntry(date: Date(), city: "المنصورية", showCity: true, nextPrayerName: "العصر",
+        PrayerEntry(date: Date(), city: "المنصورية", showCity: true, remPrefix: "تبقى",
                     nextPrayerDate: Date().addingTimeInterval(3600),
                     items: [("الفجر", "05:30"), ("الظهر", "12:30"), ("العصر", "15:30"), ("المغرب", "18:10"), ("العشاء", "19:30")], nextIndex: 2)
     }
@@ -64,7 +64,7 @@ struct Provider: TimelineProvider {
             if diff < minDiff { minDiff = diff; nextIdx = i; nextDate = target }
         }
         return PrayerEntry(date: refDate, city: lang == 0 ? city.ar : city.en, showCity: showCity,
-                           nextPrayerName: labels[nextIdx], nextPrayerDate: nextDate,
+                           remPrefix: ["تبقى", "Reste", "In", "Tra"][min(max(lang, 0), 3)], nextPrayerDate: nextDate,
                            items: list, nextIndex: nextIdx)
     }
 }
@@ -93,17 +93,23 @@ struct MonAthanWidgetEntryView: View {
     var body: some View {
         VStack(spacing: 6) {
             HStack(spacing: 6) {
-                HStack(spacing: 4) {
-                    Text(entry.nextPrayerName).font(wFont(14))
-                    Text(entry.nextPrayerDate, style: .timer).font(.system(size: 13, weight: .bold)).monospacedDigit()
-                }.foregroundColor(.white)
-                Spacer()
                 if entry.showCity {
-                    Text(entry.city).font(wFont(16)).foregroundColor(Color(red: 1.0, green: 0.84, blue: 0.3))
+                    Text(entry.city)
+                        .font(wFont(16))
+                        .foregroundColor(Color(red: 1.0, green: 0.84, blue: 0.3))
+                    Text("•")
+                        .foregroundColor(.white.opacity(0.6))
                 }
+                Text(entry.remPrefix)
+                    .font(wFont(14))
+                    .foregroundColor(.white)
+                Text(entry.nextPrayerDate, style: .timer)
+                    .font(.system(size: 13, weight: .bold))
+                    .monospacedDigit()
+                    .foregroundColor(.white)
             }
-            .environment(\.layoutDirection, .leftToRight)
-            .padding(.horizontal, 4)
+            .environment(\.layoutDirection, .rightToLeft)
+            .frame(maxWidth: .infinity, alignment: .center)
 
             HStack(spacing: 4) {
                 ForEach((0..<5).reversed(), id: \.self) { idx in
