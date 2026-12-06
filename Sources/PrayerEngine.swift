@@ -16,7 +16,7 @@ struct MethodInfo: Identifiable {
 
 class PrayerEngine: ObservableObject {
     static let shared = PrayerEngine()
-    static let suite = UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard
+    let suite = UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard
     var player: AVAudioPlayer?
     private var loadedFontNames: [Int: String] = [:]
 
