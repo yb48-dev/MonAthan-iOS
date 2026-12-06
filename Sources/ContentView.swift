@@ -273,17 +273,17 @@ struct SettingsView: View {
             .toolbar { Button(engine.tr("حفظ", "Enregistrer", "Save", "Salva")) { dismiss() } }
             .fileImporter(isPresented: $showFileImporter, allowedContentTypes: [.audio]) { res in
                 if case .success(let url) = res, url.startAccessingSecurityScopedResource() {
-   defer { url.stopAccessingSecurityScopedResource() }
-       let destName = pickingAudioForFajr ? "custom_fajr.mp3" : "custom_normal.mp3"
-       let destUrl = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent(destName)
-       try? FileManager.default.removeItem(at: destUrl)
-       try? FileManager.default.copyItem(at: url, to: destUrl)
-           PrayerEngine.suite.set(destName, forKey: pickingAudioForFajr ? "custom_fajr_file" : "custom_normal_file")
-           if pickingAudioForFajr { engine.soundFajr = 3 } else { engine.soundNormal = 3 }
-       }
-   }
-} 
-}
+                    defer { url.stopAccessingSecurityScopedResource() }
+                    let destName = pickingAudioForFajr ? "custom_fajr.mp3" : "custom_normal.mp3"
+                    let destUrl = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent(destName)
+                    try? FileManager.default.removeItem(at: destUrl)
+                    try? FileManager.default.copyItem(at: url, to: destUrl)
+                    PrayerEngine.suite.set(destName, forKey: pickingAudioForFajr ? "custom_fajr_file" : "custom_normal_file")
+                    if pickingAudioForFajr { engine.soundFajr = 3 } else { engine.soundNormal = 3 }
+                }
+            }
+        }
+    }
 }
 
 struct QiblaView: View {
