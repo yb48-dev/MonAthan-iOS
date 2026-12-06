@@ -150,6 +150,21 @@ struct SettingsView: View {
         return list
     }
 
+    @ViewBuilder
+    func sectionBox<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title)
+                .font(engine.appFont(size: 18))
+                .foregroundColor(engine.themeIdx == 3 ? .cyan : Color(red: 0.0, green: 0.34, blue: 0.6))
+            VStack(spacing: 10) {
+                content()
+            }
+            .padding(12)
+            .background(engine.themeIdx == 3 ? Color.black.opacity(0.35) : Color.white.opacity(0.45))
+            .cornerRadius(14)
+        }
+    }
+
     var body: some View {
         NavigationView {
             ZStack {
@@ -160,94 +175,140 @@ struct SettingsView: View {
                     startPoint: .top, endPoint: .bottom
                 ).ignoresSafeArea()
 
-                Form {
-                    Section(header: Text(engine.tr("0. لغة التطبيق", "0. Langue", "0. Language", "0. Lingua"))) {
-                        Picker(engine.tr("اللغة", "Langue", "Language", "Lingua"), selection: $engine.appLang) {
-                            Text("العربية").tag(0); Text("Français").tag(1); Text("English").tag(2); Text("Italiano").tag(3)
-                        }
-                        .onChange(of: engine.appLang) { _ in
-                            let c = engine.cities[engine.cityIdx]
-                            selectedCountry = engine.appLang == 0 ? c.countryAr : c.countryEn
-                        }
-                    }
-
-                    Section(header: Text(engine.tr("1. الدولة والمدينة", "1. Pays et Ville", "1. Country & City", "1. Paese e Città"))) {
-                        Picker(engine.tr("الدولة", "Pays", "Country", "Paese"), selection: $selectedCountry) {
-                            ForEach(countries, id: \.self) { Text($0).tag($0) }
-                        }
-                        .onAppear {
-                            let c = engine.cities[engine.cityIdx]
-                            selectedCountry = engine.appLang == 0 ? c.countryAr : c.countryEn
-                        }
-                        .onChange(of: selectedCountry) { newC in
-                            if let first = engine.cities.first(where: { (engine.appLang == 0 ? $0.countryAr : $0.countryEn) == newC }) { engine.cityIdx = first.id }
-                        }
-                        Picker(engine.tr("المدينة", "Ville", "City", "Città"), selection: $engine.cityIdx) {
-                            ForEach(engine.cities.filter { (engine.appLang == 0 ? $0.countryAr : $0.countryEn) == selectedCountry }) { c in
-                                Text(engine.appLang == 0 ? c.ar : c.en).tag(c.id)
+                ScrollView {
+                    VStack(spacing: 14) {
+                        sectionBox(engine.tr("0. لغة التطبيق", "0. Langue", "0. Language", "0. Lingua")) {
+                            HStack {
+                                Text(engine.tr("اللغة", "Langue", "Language", "Lingua"))
+                                Spacer()
+                                Picker("", selection: $engine.appLang) {
+                                    Text("العربية").tag(0); Text("Français").tag(1); Text("English").tag(2); Text("Italiano").tag(3)
+                                }
+                                .onChange(of: engine.appLang) { _ in
+                                    let c = engine.cities[engine.cityIdx]
+                                    selectedCountry = engine.appLang == 0 ? c.countryAr : c.countryEn
+                                }
                             }
                         }
-                    }
 
-                    Section(header: Text(engine.tr("2. الحساب والتوقيت", "2. Calcul et Heure d'été", "2. Method & DST", "2. Metodo e Ora legale"))) {
-                        Picker(engine.tr("الطريقة", "Méthode", "Method", "Metodo"), selection: $engine.methodIdx) {
-                            ForEach(engine.methods) { Text(engine.appLang == 0 ? $0.ar : $0.en).tag($0.id) }
-                        }
-                        Picker("DST", selection: $engine.dstMode) {
-                            Text("Auto").tag(0); Text("+1h").tag(1); Text("-1h").tag(2)
-                        }
-                    }
-
-                    Section(header: Text(engine.tr("3. أصوات الأذان", "3. Sons de l'Athan", "3. Athan Sounds", "3. Suoni Athan"))) {
-                        Picker(engine.tr("العادي", "Normal", "Normal", "Normale"), selection: $engine.soundNormal) {
-                            Text("a0").tag(0); Text("a1").tag(1); Text("a17").tag(2); Text("MP3").tag(3)
-                        }
-                        Button(engine.tr("ملف MP3 (العادي)", "Choisir MP3 (Normal)", "Pick MP3 (Normal)", "Scegli MP3")) { pickingAudioForFajr = false; showFileImporter = true }
-                        Picker(engine.tr("الفجر", "Fajr", "Fajr", "Fajr"), selection: $engine.soundFajr) {
-                            Text("a0").tag(0); Text("a1").tag(1); Text("a17").tag(2); Text("MP3").tag(3)
-                        }
-                        Button(engine.tr("ملف MP3 (الفجر)", "Choisir MP3 (Fajr)", "Pick MP3 (Fajr)", "Scegli MP3 Fajr")) { pickingAudioForFajr = true; showFileImporter = true }
-                    }
-
-                    Section(header: Text(engine.tr("4. تفعيل الأذان", "4. Activer / Désactiver", "4. Enable / Disable", "4. Attiva / Disattiva"))) {
-                        Toggle(engine.prayerName("Fajr"), isOn: $engine.enableFajr)
-                        Toggle(engine.prayerName("Dhuhr"), isOn: $engine.enableDhuhr)
-                        Toggle(engine.prayerName("Asr"), isOn: $engine.enableAsr)
-                        Toggle(engine.prayerName("Maghrib"), isOn: $engine.enableMaghrib)
-                        Toggle(engine.prayerName("Isha"), isOn: $engine.enableIsha)
-                        Toggle(engine.tr("تذكير 5 دقائق", "Rappel 5 min", "5 min reminder", "Promemoria 5 min"), isOn: $engine.enableReminder)
-                    }
-
-                    Section(header: Text(engine.tr("5. المظهر والألوان والويدجت", "5. Thèmes, Couleurs et Widget", "5. Themes, Colors & Widget", "5. Temi, Colori e Widget"))) {
-                        Picker(engine.tr("المظهر", "Thème", "Theme", "Tema"), selection: $engine.themeIdx) {
-                            Text("Hassan II + Bleu").tag(0); Text("Bleu ciel").tag(1); Text("Vert").tag(2); Text("Sombre").tag(3); Text("Photo").tag(4)
-                        }
-                        PhotosPicker(engine.tr("صورة خلفية", "Photo de fond", "Background Photo", "Foto sfondo"), selection: $selectedPhoto, matching: .images)
-                            .onChange(of: selectedPhoto) { item in
-                                Task { if let data = try? await item?.loadTransferable(type: Data.self) { engine.customBgData = data; engine.themeIdx = 4 } }
+                        sectionBox(engine.tr("1. الدولة والمدينة", "1. Pays et Ville", "1. Country & City", "1. Paese e Città")) {
+                            HStack {
+                                Text(engine.tr("الدولة", "Pays", "Country", "Paese"))
+                                Spacer()
+                                Picker("", selection: $selectedCountry) {
+                                    ForEach(countries, id: \.self) { Text($0).tag($0) }
+                                }
+                                .onAppear {
+                                    let c = engine.cities[engine.cityIdx]
+                                    selectedCountry = engine.appLang == 0 ? c.countryAr : c.countryEn
+                                }
+                                .onChange(of: selectedCountry) { newC in
+                                    if let first = engine.cities.first(where: { (engine.appLang == 0 ? $0.countryAr : $0.countryEn) == newC }) { engine.cityIdx = first.id }
+                                }
                             }
-                        Picker(engine.tr("نوع الخط", "Police", "Font", "Carattere"), selection: $engine.fontIdx) {
-                            ForEach(0..<engine.fontsList.count, id: \.self) { idx in Text(engine.fontsList[idx]).tag(idx) }
+                            HStack {
+                                Text(engine.tr("المدينة", "Ville", "City", "Città"))
+                                Spacer()
+                                Picker("", selection: $engine.cityIdx) {
+                                    ForEach(engine.cities.filter { (engine.appLang == 0 ? $0.countryAr : $0.countryEn) == selectedCountry }) { c in
+                                        Text(engine.appLang == 0 ? c.ar : c.en).tag(c.id)
+                                    }
+                                }
+                            }
                         }
-                        ColorPicker(engine.tr("لون اسم المدينة", "Couleur : Ville", "Color: City", "Colore: Città"),
-                                    selection: Binding(get: { engine.colorFromHex(engine.hexCity) }, set: { engine.hexCity = engine.hexFromColor($0) }), supportsOpacity: false)
-                        ColorPicker(engine.tr("لون التاريخ", "Couleur : Date", "Color: Date", "Colore: Data"),
-                                    selection: Binding(get: { engine.colorFromHex(engine.hexDate) }, set: { engine.hexDate = engine.hexFromColor($0) }), supportsOpacity: false)
-                        ColorPicker(engine.tr("لون الوقت المتبقي", "Couleur : Compte à rebours", "Color: Countdown", "Colore: Conto alla rovescia"),
-                                    selection: Binding(get: { engine.colorFromHex(engine.hexRem) }, set: { engine.hexRem = engine.hexFromColor($0) }), supportsOpacity: false)
-                        ColorPicker(engine.tr("لون مواقيت الصلاة", "Couleur : Horaires", "Color: Prayer Times", "Colore: Orari"),
-                                    selection: Binding(get: { engine.colorFromHex(engine.hexHours) }, set: { engine.hexHours = engine.hexFromColor($0) }), supportsOpacity: false)
-                        Toggle(engine.tr("إظهار المدينة في الويدجت", "Ville dans le Widget", "City in Widget", "Città nel Widget"), isOn: $engine.widgetShowCity)
-                        Slider(value: $engine.volume, in: 0...1) { Text("Volume") }
+
+                        sectionBox(engine.tr("2. الحساب والتوقيت", "2. Calcul et Heure d'été", "2. Method & DST", "2. Metodo e Ora legale")) {
+                            HStack {
+                                Text(engine.tr("الطريقة", "Méthode", "Method", "Metodo"))
+                                Spacer()
+                                Picker("", selection: $engine.methodIdx) {
+                                    ForEach(engine.methods) { Text(engine.appLang == 0 ? $0.ar : $0.en).tag($0.id) }
+                                }
+                            }
+                            HStack {
+                                Text(engine.tr("التوقيت الصيفي", "Heure d'été", "DST", "Ora legale"))
+                                Spacer()
+                                Picker("", selection: $engine.dstMode) {
+                                    Text("Auto").tag(0); Text("+1h").tag(1); Text("-1h").tag(2)
+                                }
+                            }
+                        }
+
+                        sectionBox(engine.tr("3. أصوات الأذان", "3. Sons de l'Athan", "3. Athan Sounds", "3. Suoni Athan")) {
+                            HStack {
+                                Text(engine.tr("العادي", "Normal", "Normal", "Normale"))
+                                Spacer()
+                                Picker("", selection: $engine.soundNormal) {
+                                    Text("a0").tag(0); Text("a1").tag(1); Text("a17").tag(2); Text("MP3").tag(3)
+                                }
+                            }
+                            Button(engine.tr("اختيار ملف MP3 (العادي)", "Choisir MP3 (Normal)", "Pick MP3 (Normal)", "Scegli MP3")) { pickingAudioForFajr = false; showFileImporter = true }
+                            HStack {
+                                Text(engine.tr("الفجر", "Fajr", "Fajr", "Fajr"))
+                                Spacer()
+                                Picker("", selection: $engine.soundFajr) {
+                                    Text("a0").tag(0); Text("a1").tag(1); Text("a17").tag(2); Text("MP3").tag(3)
+                                }
+                            }
+                            Button(engine.tr("اختيار ملف MP3 (الفجر)", "Choisir MP3 (Fajr)", "Pick MP3 (Fajr)", "Scegli MP3 Fajr")) { pickingAudioForFajr = true; showFileImporter = true }
+                        }
+
+                        sectionBox(engine.tr("4. تفعيل الأذان لكل صلاة", "4. Activer / Désactiver", "4. Enable / Disable", "4. Attiva / Disattiva")) {
+                            Toggle(engine.prayerName("Fajr"), isOn: $engine.enableFajr)
+                            Toggle(engine.prayerName("Dhuhr"), isOn: $engine.enableDhuhr)
+                            Toggle(engine.prayerName("Asr"), isOn: $engine.enableAsr)
+                            Toggle(engine.prayerName("Maghrib"), isOn: $engine.enableMaghrib)
+                            Toggle(engine.prayerName("Isha"), isOn: $engine.enableIsha)
+                            Toggle(engine.tr("تذكير قبل 5 دقائق", "Rappel 5 min", "5 min reminder", "Promemoria 5 min"), isOn: $engine.enableReminder)
+                        }
+
+                        sectionBox(engine.tr("5. المظهر والخط والألوان", "5. Thème, Police et Couleurs", "5. Theme, Font & Colors", "5. Tema, Carattere e Colori")) {
+                            HStack {
+                                Text(engine.tr("المظهر", "Thème", "Theme", "Tema"))
+                                Spacer()
+                                Picker("", selection: $engine.themeIdx) {
+                                    Text("Hassan II + Bleu").tag(0); Text("Bleu ciel").tag(1); Text("Vert").tag(2); Text("Sombre").tag(3); Text("Photo").tag(4)
+                                }
+                            }
+                            PhotosPicker(engine.tr("اختيار صورة خلفية", "Photo de fond", "Background Photo", "Foto sfondo"), selection: $selectedPhoto, matching: .images)
+                                .onChange(of: selectedPhoto) { item in
+                                    Task { if let data = try? await item?.loadTransferable(type: Data.self) { engine.customBgData = data; engine.themeIdx = 4 } }
+                                }
+                            HStack {
+                                Text(engine.tr("نوع الخط", "Police", "Font", "Carattere"))
+                                Spacer()
+                                Picker("", selection: $engine.fontIdx) {
+                                    ForEach(0..<engine.fontsList.count, id: \.self) { idx in Text(engine.fontsList[idx]).tag(idx) }
+                                }
+                            }
+                            ColorPicker(engine.tr("لون اسم المدينة", "Couleur : Ville", "Color: City", "Colore: Città"),
+                                        selection: Binding(get: { engine.colorFromHex(engine.hexCity) }, set: { engine.hexCity = engine.hexFromColor($0) }), supportsOpacity: false)
+                            ColorPicker(engine.tr("لون التاريخ", "Couleur : Date", "Color: Date", "Colore: Data"),
+                                        selection: Binding(get: { engine.colorFromHex(engine.hexDate) }, set: { engine.hexDate = engine.hexFromColor($0) }), supportsOpacity: false)
+                            ColorPicker(engine.tr("لون الوقت المتبقي", "Couleur : Compte à rebours", "Color: Countdown", "Colore: Conto alla rovescia"),
+                                        selection: Binding(get: { engine.colorFromHex(engine.hexRem) }, set: { engine.hexRem = engine.hexFromColor($0) }), supportsOpacity: false)
+                            ColorPicker(engine.tr("لون مواقيت الصلاة", "Couleur : Horaires", "Color: Prayer Times", "Colore: Orari"),
+                                        selection: Binding(get: { engine.colorFromHex(engine.hexHours) }, set: { engine.hexHours = engine.hexFromColor($0) }), supportsOpacity: false)
+                            Toggle(engine.tr("إظهار المدينة في الويدجت", "Afficher la ville dans le Widget", "Show city in Widget", "Mostra città nel Widget"), isOn: $engine.widgetShowCity)
+                            Slider(value: $engine.volume, in: 0...1) { Text("Volume") }
+                        }
                     }
+                    .padding()
                 }
-                .scrollContentBackground(.hidden)
                 .font(engine.appFont(size: 16, bold: false))
-                .listRowBackground(engine.themeIdx == 3 ? Color.black.opacity(0.25) : Color.white.opacity(0.22))
             }
             .preferredColorScheme(engine.themeIdx == 3 ? .dark : .light)
-            .navigationTitle(engine.tr("الإعدادات", "Paramètres", "Settings", "Impostazioni"))
-            .toolbar { Button("OK") { dismiss() } }
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Text(engine.tr("إعدادات الأذان", "Paramètres", "Settings", "Impostazioni"))
+                        .font(engine.appFont(size: 20))
+                }
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button(engine.tr("حفظ", "OK", "Save", "Salva")) { dismiss() }
+                        .font(engine.appFont(size: 16))
+                }
+            }
             .fileImporter(isPresented: $showFileImporter, allowedContentTypes: [.audio]) { res in
                 if case .success(let url) = res, url.startAccessingSecurityScopedResource() {
                     defer { url.stopAccessingSecurityScopedResource() }
