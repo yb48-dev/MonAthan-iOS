@@ -6,74 +6,76 @@ import UserNotifications
 import WidgetKit
 
 struct CityInfo: Identifiable {
-    let id: Int; let countryAr: String; let ar: String; let lat: Double; let lng: Double; let tzId: String
+    let id: Int; let countryAr: String; let countryEn: String; let ar: String; let en: String
+    let lat: Double; let lng: Double; let tzId: String
 }
 struct MethodInfo: Identifiable {
-    let id: Int; let ar: String; let fajr: Double; let isha: Double; let ishaMin: Int; let margin: Double
+    let id: Int; let ar: String; let en: String; let fajr: Double; let isha: Double; let ishaMin: Int; let margin: Double
 }
 
 class PrayerEngine: ObservableObject {
     static let shared = PrayerEngine()
+    static let suite = UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard
     var player: AVAudioPlayer?
     private var loadedFontNames: [Int: String] = [:]
 
     let cities = [
-        CityInfo(id: 0, countryAr: "المغرب", ar: "المنصورية", lat: 33.6835, lng: -7.2919, tzId: "Africa/Casablanca"),
-        CityInfo(id: 1, countryAr: "المغرب", ar: "الدار البيضاء", lat: 33.5731, lng: -7.5898, tzId: "Africa/Casablanca"),
-        CityInfo(id: 2, countryAr: "المغرب", ar: "المحمدية", lat: 33.6861, lng: -7.3830, tzId: "Africa/Casablanca"),
-        CityInfo(id: 3, countryAr: "المغرب", ar: "الرباط", lat: 34.0209, lng: -6.8416, tzId: "Africa/Casablanca"),
-        CityInfo(id: 4, countryAr: "المغرب", ar: "مراكش", lat: 31.6295, lng: -7.9811, tzId: "Africa/Casablanca"),
-        CityInfo(id: 5, countryAr: "المغرب", ar: "فاس", lat: 34.0181, lng: -5.0078, tzId: "Africa/Casablanca"),
-        CityInfo(id: 6, countryAr: "المغرب", ar: "طنجة", lat: 35.7595, lng: -5.8340, tzId: "Africa/Casablanca"),
-        CityInfo(id: 7, countryAr: "المغرب", ar: "أكادير", lat: 30.4278, lng: -9.5981, tzId: "Africa/Casablanca"),
-        CityInfo(id: 8, countryAr: "المغرب", ar: "مكناس", lat: 33.8935, lng: -5.5473, tzId: "Africa/Casablanca"),
-        CityInfo(id: 9, countryAr: "المغرب", ar: "وجدة", lat: 34.6814, lng: -1.9086, tzId: "Africa/Casablanca"),
-        CityInfo(id: 10, countryAr: "المغرب", ar: "العيون", lat: 27.1253, lng: -13.1625, tzId: "Africa/Casablanca"),
-        CityInfo(id: 11, countryAr: "الجزائر", ar: "الجزائر العاصمة", lat: 36.7538, lng: 3.0588, tzId: "Africa/Algiers"),
-        CityInfo(id: 12, countryAr: "الجزائر", ar: "وهران", lat: 35.6971, lng: -0.6308, tzId: "Africa/Algiers"),
-        CityInfo(id: 13, countryAr: "تونس", ar: "تونس العاصمة", lat: 36.8065, lng: 10.1815, tzId: "Africa/Tunis"),
-        CityInfo(id: 14, countryAr: "ليبيا", ar: "طرابلس", lat: 32.8872, lng: 13.1913, tzId: "Africa/Tripoli"),
-        CityInfo(id: 15, countryAr: "مصر", ar: "القاهرة", lat: 30.0444, lng: 31.2357, tzId: "Africa/Cairo"),
-        CityInfo(id: 16, countryAr: "مصر", ar: "الإسكندرية", lat: 31.2001, lng: 29.9187, tzId: "Africa/Cairo"),
-        CityInfo(id: 17, countryAr: "الأردن", ar: "عمّان", lat: 31.9454, lng: 35.9284, tzId: "Asia/Amman"),
-        CityInfo(id: 18, countryAr: "فلسطين", ar: "القدس", lat: 31.7683, lng: 35.2137, tzId: "Asia/Jerusalem"),
-        CityInfo(id: 19, countryAr: "سوريا", ar: "دمشق", lat: 33.5138, lng: 36.2765, tzId: "Asia/Damascus"),
-        CityInfo(id: 20, countryAr: "لبنان", ar: "بيروت", lat: 33.8938, lng: 35.5018, tzId: "Asia/Beirut"),
-        CityInfo(id: 21, countryAr: "السعودية", ar: "مكة المكرمة", lat: 21.4225, lng: 39.8262, tzId: "Asia/Riyadh"),
-        CityInfo(id: 22, countryAr: "السعودية", ar: "المدينة المنورة", lat: 24.5247, lng: 39.5692, tzId: "Asia/Riyadh"),
-        CityInfo(id: 23, countryAr: "السعودية", ar: "الرياض", lat: 24.7136, lng: 46.6753, tzId: "Asia/Riyadh"),
-        CityInfo(id: 24, countryAr: "الإمارات", ar: "دبي", lat: 25.2048, lng: 55.2708, tzId: "Asia/Dubai"),
-        CityInfo(id: 25, countryAr: "الإمارات", ar: "أبوظبي", lat: 24.4539, lng: 54.3773, tzId: "Asia/Dubai"),
-        CityInfo(id: 26, countryAr: "قطر", ar: "الدوحة", lat: 25.2854, lng: 51.5310, tzId: "Asia/Qatar"),
-        CityInfo(id: 27, countryAr: "الكويت", ar: "مدينة الكويت", lat: 29.3759, lng: 47.9774, tzId: "Asia/Kuwait"),
-        CityInfo(id: 28, countryAr: "فرنسا", ar: "باريس", lat: 48.8566, lng: 2.3522, tzId: "Europe/Paris"),
-        CityInfo(id: 29, countryAr: "فرنسا", ar: "ليون", lat: 45.7640, lng: 4.8357, tzId: "Europe/Paris"),
-        CityInfo(id: 30, countryAr: "فرنسا", ar: "مرسيليا", lat: 43.2965, lng: 5.3698, tzId: "Europe/Paris"),
-        CityInfo(id: 31, countryAr: "إيطاليا", ar: "روما", lat: 41.9028, lng: 12.4964, tzId: "Europe/Rome"),
-        CityInfo(id: 32, countryAr: "إيطاليا", ar: "ميلانو", lat: 45.4642, lng: 9.1900, tzId: "Europe/Rome"),
-        CityInfo(id: 33, countryAr: "إيطاليا", ar: "تورينو", lat: 45.0703, lng: 7.6869, tzId: "Europe/Rome"),
-        CityInfo(id: 34, countryAr: "إيطاليا", ar: "بارما", lat: 44.8015, lng: 10.3279, tzId: "Europe/Rome"),
-        CityInfo(id: 35, countryAr: "إيطاليا", ar: "كوليكيو", lat: 44.7533, lng: 10.2144, tzId: "Europe/Rome"),
-        CityInfo(id: 36, countryAr: "إسبانيا", ar: "مدريد", lat: 40.4168, lng: -3.7038, tzId: "Europe/Madrid"),
-        CityInfo(id: 37, countryAr: "إسبانيا", ar: "برشلونة", lat: 41.3874, lng: 2.1686, tzId: "Europe/Madrid"),
-        CityInfo(id: 38, countryAr: "بلجيكا", ar: "بروكسل", lat: 50.8503, lng: 4.3517, tzId: "Europe/Brussels"),
-        CityInfo(id: 39, countryAr: "بلجيكا", ar: "أنتويرب", lat: 51.2194, lng: 4.4025, tzId: "Europe/Brussels"),
-        CityInfo(id: 40, countryAr: "ألمانيا", ar: "برلين", lat: 52.5200, lng: 13.4050, tzId: "Europe/Berlin"),
-        CityInfo(id: 41, countryAr: "ألمانيا", ar: "فرانكفورت", lat: 50.1109, lng: 8.6821, tzId: "Europe/Berlin"),
-        CityInfo(id: 42, countryAr: "هولندا", ar: "أمستردام", lat: 52.3676, lng: 4.9041, tzId: "Europe/Amsterdam"),
-        CityInfo(id: 43, countryAr: "بريطانيا", ar: "لندن", lat: 51.5072, lng: -0.1276, tzId: "Europe/London")
+        CityInfo(id: 0, countryAr: "المغرب", countryEn: "Maroc / Morocco", ar: "المنصورية", en: "El Mansouria", lat: 33.6835, lng: -7.2919, tzId: "Africa/Casablanca"),
+        CityInfo(id: 1, countryAr: "المغرب", countryEn: "Maroc / Morocco", ar: "الدار البيضاء", en: "Casablanca", lat: 33.5731, lng: -7.5898, tzId: "Africa/Casablanca"),
+        CityInfo(id: 2, countryAr: "المغرب", countryEn: "Maroc / Morocco", ar: "المحمدية", en: "Mohammedia", lat: 33.6861, lng: -7.3830, tzId: "Africa/Casablanca"),
+        CityInfo(id: 3, countryAr: "المغرب", countryEn: "Maroc / Morocco", ar: "الرباط", en: "Rabat", lat: 34.0209, lng: -6.8416, tzId: "Africa/Casablanca"),
+        CityInfo(id: 4, countryAr: "المغرب", countryEn: "Maroc / Morocco", ar: "مراكش", en: "Marrakech", lat: 31.6295, lng: -7.9811, tzId: "Africa/Casablanca"),
+        CityInfo(id: 5, countryAr: "المغرب", countryEn: "Maroc / Morocco", ar: "فاس", en: "Fès / Fez", lat: 34.0181, lng: -5.0078, tzId: "Africa/Casablanca"),
+        CityInfo(id: 6, countryAr: "المغرب", countryEn: "Maroc / Morocco", ar: "طنجة", en: "Tanger / Tangier", lat: 35.7595, lng: -5.8340, tzId: "Africa/Casablanca"),
+        CityInfo(id: 7, countryAr: "المغرب", countryEn: "Maroc / Morocco", ar: "أكادير", en: "Agadir", lat: 30.4278, lng: -9.5981, tzId: "Africa/Casablanca"),
+        CityInfo(id: 8, countryAr: "المغرب", countryEn: "Maroc / Morocco", ar: "مكناس", en: "Meknès", lat: 33.8935, lng: -5.5473, tzId: "Africa/Casablanca"),
+        CityInfo(id: 9, countryAr: "المغرب", countryEn: "Maroc / Morocco", ar: "وجدة", en: "Oujda", lat: 34.6814, lng: -1.9086, tzId: "Africa/Casablanca"),
+        CityInfo(id: 10, countryAr: "المغرب", countryEn: "Maroc / Morocco", ar: "العيون", en: "Laâyoune", lat: 27.1253, lng: -13.1625, tzId: "Africa/Casablanca"),
+        CityInfo(id: 11, countryAr: "الجزائر", countryEn: "Algérie / Algeria", ar: "الجزائر العاصمة", en: "Alger / Algiers", lat: 36.7538, lng: 3.0588, tzId: "Africa/Algiers"),
+        CityInfo(id: 12, countryAr: "الجزائر", countryEn: "Algérie / Algeria", ar: "وهران", en: "Oran", lat: 35.6971, lng: -0.6308, tzId: "Africa/Algiers"),
+        CityInfo(id: 13, countryAr: "تونس", countryEn: "Tunisie / Tunisia", ar: "تونس العاصمة", en: "Tunis", lat: 36.8065, lng: 10.1815, tzId: "Africa/Tunis"),
+        CityInfo(id: 14, countryAr: "ليبيا", countryEn: "Libye / Libya", ar: "طرابلس", en: "Tripoli", lat: 32.8872, lng: 13.1913, tzId: "Africa/Tripoli"),
+        CityInfo(id: 15, countryAr: "مصر", countryEn: "Égypte / Egypt", ar: "القاهرة", en: "Le Caire / Cairo", lat: 30.0444, lng: 31.2357, tzId: "Africa/Cairo"),
+        CityInfo(id: 16, countryAr: "مصر", countryEn: "Égypte / Egypt", ar: "الإسكندرية", en: "Alexandrie", lat: 31.2001, lng: 29.9187, tzId: "Africa/Cairo"),
+        CityInfo(id: 17, countryAr: "الأردن", countryEn: "Jordanie / Jordan", ar: "عمّان", en: "Amman", lat: 31.9454, lng: 35.9284, tzId: "Asia/Amman"),
+        CityInfo(id: 18, countryAr: "فلسطين", countryEn: "Palestine", ar: "القدس", en: "Al-Quds / Jerusalem", lat: 31.7683, lng: 35.2137, tzId: "Asia/Jerusalem"),
+        CityInfo(id: 19, countryAr: "سوريا", countryEn: "Syrie / Syria", ar: "دمشق", en: "Damas / Damascus", lat: 33.5138, lng: 36.2765, tzId: "Asia/Damascus"),
+        CityInfo(id: 20, countryAr: "لبنان", countryEn: "Liban / Lebanon", ar: "بيروت", en: "Beyrouth / Beirut", lat: 33.8938, lng: 35.5018, tzId: "Asia/Beirut"),
+        CityInfo(id: 21, countryAr: "السعودية", countryEn: "Arabie Saoudite / KSA", ar: "مكة المكرمة", en: "La Mecque / Makkah", lat: 21.4225, lng: 39.8262, tzId: "Asia/Riyadh"),
+        CityInfo(id: 22, countryAr: "السعودية", countryEn: "Arabie Saoudite / KSA", ar: "المدينة المنورة", en: "Médine / Madinah", lat: 24.5247, lng: 39.5692, tzId: "Asia/Riyadh"),
+        CityInfo(id: 23, countryAr: "السعودية", countryEn: "Arabie Saoudite / KSA", ar: "الرياض", en: "Riyad / Riyadh", lat: 24.7136, lng: 46.6753, tzId: "Asia/Riyadh"),
+        CityInfo(id: 24, countryAr: "الإمارات", countryEn: "Émirats / UAE", ar: "دبي", en: "Dubaï / Dubai", lat: 25.2048, lng: 55.2708, tzId: "Asia/Dubai"),
+        CityInfo(id: 25, countryAr: "الإمارات", countryEn: "Émirats / UAE", ar: "أبوظبي", en: "Abou Dabi / Abu Dhabi", lat: 24.4539, lng: 54.3773, tzId: "Asia/Dubai"),
+        CityInfo(id: 26, countryAr: "قطر", countryEn: "Qatar", ar: "الدوحة", en: "Doha", lat: 25.2854, lng: 51.5310, tzId: "Asia/Qatar"),
+        CityInfo(id: 27, countryAr: "الكويت", countryEn: "Koweït / Kuwait", ar: "مدينة الكويت", en: "Koweït / Kuwait", lat: 29.3759, lng: 47.9774, tzId: "Asia/Kuwait"),
+        CityInfo(id: 28, countryAr: "فرنسا", countryEn: "France", ar: "باريس", en: "Paris", lat: 48.8566, lng: 2.3522, tzId: "Europe/Paris"),
+        CityInfo(id: 29, countryAr: "فرنسا", countryEn: "France", ar: "ليون", en: "Lyon", lat: 45.7640, lng: 4.8357, tzId: "Europe/Paris"),
+        CityInfo(id: 30, countryAr: "فرنسا", countryEn: "France", ar: "مرسيليا", en: "Marseille", lat: 43.2965, lng: 5.3698, tzId: "Europe/Paris"),
+        CityInfo(id: 31, countryAr: "إيطاليا", countryEn: "Italie / Italy", ar: "روما", en: "Roma / Rome", lat: 41.9028, lng: 12.4964, tzId: "Europe/Rome"),
+        CityInfo(id: 32, countryAr: "إيطاليا", countryEn: "Italie / Italy", ar: "ميلانو", en: "Milano / Milan", lat: 45.4642, lng: 9.1900, tzId: "Europe/Rome"),
+        CityInfo(id: 33, countryAr: "إيطاليا", countryEn: "Italie / Italy", ar: "تورينو", en: "Torino / Turin", lat: 45.0703, lng: 7.6869, tzId: "Europe/Rome"),
+        CityInfo(id: 34, countryAr: "إيطاليا", countryEn: "Italie / Italy", ar: "بارما", en: "Parma", lat: 44.8015, lng: 10.3279, tzId: "Europe/Rome"),
+        CityInfo(id: 35, countryAr: "إيطاليا", countryEn: "Italie / Italy", ar: "كوليكيو", en: "Collecchio", lat: 44.7533, lng: 10.2144, tzId: "Europe/Rome"),
+        CityInfo(id: 36, countryAr: "إسبانيا", countryEn: "Espagne / Spain", ar: "مدريد", en: "Madrid", lat: 40.4168, lng: -3.7038, tzId: "Europe/Madrid"),
+        CityInfo(id: 37, countryAr: "إسبانيا", countryEn: "Espagne / Spain", ar: "برشلونة", en: "Barcelone / Barcelona", lat: 41.3874, lng: 2.1686, tzId: "Europe/Madrid"),
+        CityInfo(id: 38, countryAr: "بلجيكا", countryEn: "Belgique / Belgium", ar: "بروكسل", en: "Bruxelles / Brussels", lat: 50.8503, lng: 4.3517, tzId: "Europe/Brussels"),
+        CityInfo(id: 39, countryAr: "بلجيكا", countryEn: "Belgique / Belgium", ar: "أنتويرب", en: "Anvers / Antwerp", lat: 51.2194, lng: 4.4025, tzId: "Europe/Brussels"),
+        CityInfo(id: 40, countryAr: "ألمانيا", countryEn: "Allemagne / Germany", ar: "برلين", en: "Berlin", lat: 52.5200, lng: 13.4050, tzId: "Europe/Berlin"),
+        CityInfo(id: 41, countryAr: "ألمانيا", countryEn: "Allemagne / Germany", ar: "فرانكفورت", en: "Francfort / Frankfurt", lat: 50.1109, lng: 8.6821, tzId: "Europe/Berlin"),
+        CityInfo(id: 42, countryAr: "هولندا", countryEn: "Pays-Bas / Netherlands", ar: "أمستردام", en: "Amsterdam", lat: 52.3676, lng: 4.9041, tzId: "Europe/Amsterdam"),
+        CityInfo(id: 43, countryAr: "بريطانيا", countryEn: "Royaume-Uni / UK", ar: "لندن", en: "Londres / London", lat: 51.5072, lng: -0.1276, tzId: "Europe/London")
     ]
 
     let methods = [
-        MethodInfo(id: 0, ar: "وزارة الأوقاف المغرب (19° / 17°)", fajr: 19.0, isha: 17.0, ishaMin: 0, margin: 5.0),
-        MethodInfo(id: 1, ar: "رابطة العالم الإسلامي (18° / 17°)", fajr: 18.0, isha: 17.0, ishaMin: 0, margin: 0.0),
-        MethodInfo(id: 2, ar: "أم القرى مكة (18.5° / 90m)", fajr: 18.5, isha: 0.0, ishaMin: 90, margin: 0.0),
-        MethodInfo(id: 3, ar: "الهيئة المصرية العامة (19.5° / 17.5°)", fajr: 19.5, isha: 17.5, ishaMin: 0, margin: 0.0),
-        MethodInfo(id: 4, ar: "أمريكا الشمالية / أوروبا (15° / 15°)", fajr: 15.0, isha: 15.0, ishaMin: 0, margin: 0.0)
+        MethodInfo(id: 0, ar: "وزارة الأوقاف المغرب (19° / 17°)", en: "Maroc Habous (19° / 17°)", fajr: 19.0, isha: 17.0, ishaMin: 0, margin: 5.0),
+        MethodInfo(id: 1, ar: "رابطة العالم الإسلامي (18° / 17°)", en: "Ligue Islamique / MWL (18° / 17°)", fajr: 18.0, isha: 17.0, ishaMin: 0, margin: 0.0),
+        MethodInfo(id: 2, ar: "أم القرى مكة (18.5° / 90m)", en: "Umm Al-Qura Makkah (18.5° / 90m)", fajr: 18.5, isha: 0.0, ishaMin: 90, margin: 0.0),
+        MethodInfo(id: 3, ar: "الهيئة المصرية العامة (19.5° / 17.5°)", en: "Autorité Égyptienne (19.5° / 17.5°)", fajr: 19.5, isha: 17.5, ishaMin: 0, margin: 0.0),
+        MethodInfo(id: 4, ar: "أمريكا الشمالية / أوروبا (15° / 15°)", en: "ISNA / Europe (15° / 15°)", fajr: 15.0, isha: 15.0, ishaMin: 0, margin: 0.0)
     ]
 
     let fontsList = [
-        "الخط الافتراضي (عريض)",
+        "الخط الافتراضي (Default)",
         "خط الرباط (Rabat)",
         "خط أميري (Amiri)",
         "الخط المغربي (Almaghribi)",
@@ -81,27 +83,32 @@ class PrayerEngine: ObservableObject {
     ]
 
     let prayerOrder = ["Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha"]
-    let arabicNames = ["Fajr": "الفجر", "Sunrise": "الشروق", "Dhuhr": "الظهر", "Asr": "العصر", "Maghrib": "المغرب", "Isha": "العشاء"]
 
-    @Published var cityIdx: Int = (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).integer(forKey: "city_idx") { didSet { (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).set(cityIdx, forKey: "city_idx"); refreshAll() } }
-    @Published var methodIdx: Int = (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).integer(forKey: "method_idx") { didSet { (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).set(methodIdx, forKey: "method_idx"); refreshAll() } }
-    @Published var dstMode: Int = (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).integer(forKey: "dst_mode") { didSet { (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).set(dstMode, forKey: "dst_mode"); refreshAll() } }
-    @Published var soundNormal: Int = (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).integer(forKey: "sound_normal") { didSet { (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).set(soundNormal, forKey: "sound_normal"); refreshAll() } }
-    @Published var soundFajr: Int = (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).object(forKey: "sound_fajr") as? Int ?? 2 { didSet { (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).set(soundFajr, forKey: "sound_fajr"); refreshAll() } }
-    @Published var themeIdx: Int = (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).integer(forKey: "theme_idx") { didSet { (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).set(themeIdx, forKey: "theme_idx") } }
-    @Published var fontIdx: Int = (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).integer(forKey: "font_idx") { didSet { (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).set(fontIdx, forKey: "font_idx") } }
-    @Published var volume: Float = (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).object(forKey: "volume") as? Float ?? 0.8 { didSet { (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).set(volume, forKey: "volume"); player?.volume = volume } }
-    @Published var enableFajr: Bool = (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).object(forKey: "enable_Fajr") as? Bool ?? true { didSet { (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).set(enableFajr, forKey: "enable_Fajr"); scheduleNotifications() } }
-    @Published var enableDhuhr: Bool = (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).object(forKey: "enable_Dhuhr") as? Bool ?? true { didSet { (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).set(enableDhuhr, forKey: "enable_Dhuhr"); scheduleNotifications() } }
-    @Published var enableAsr: Bool = (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).object(forKey: "enable_Asr") as? Bool ?? true { didSet { (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).set(enableAsr, forKey: "enable_Asr"); scheduleNotifications() } }
-    @Published var enableMaghrib: Bool = (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).object(forKey: "enable_Maghrib") as? Bool ?? true { didSet { (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).set(enableMaghrib, forKey: "enable_Maghrib"); scheduleNotifications() } }
-    @Published var enableIsha: Bool = (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).object(forKey: "enable_Isha") as? Bool ?? true { didSet { (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).set(enableIsha, forKey: "enable_Isha"); scheduleNotifications() } }
-    @Published var enableReminder: Bool = (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).object(forKey: "enable_reminder") as? Bool ?? true { didSet { (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).set(enableReminder, forKey: "enable_reminder"); scheduleNotifications() } }
-    @Published var useCustomTextColor: Bool = (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).bool(forKey: "use_custom_txt_color") { didSet { (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).set(useCustomTextColor, forKey: "use_custom_txt_color") } }
-    @Published var textColorR: Double = (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).object(forKey: "txt_r") as? Double ?? 0.05 { didSet { (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).set(textColorR, forKey: "txt_r") } }
-    @Published var textColorG: Double = (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).object(forKey: "txt_g") as? Double ?? 0.28 { didSet { (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).set(textColorG, forKey: "txt_g") } }
-    @Published var textColorB: Double = (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).object(forKey: "txt_b") as? Double ?? 0.63 { didSet { (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).set(textColorB, forKey: "txt_b") } }
-    @Published var customBgData: Data? = (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).data(forKey: "custom_bg") { didSet { (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).set(customBgData, forKey: "custom_bg") } }
+    // 0: العربية, 1: Français, 2: English, 3: Italiano
+    @Published var appLang: Int = suite.integer(forKey: "app_lang") { didSet { suite.set(appLang, forKey: "app_lang"); WidgetCenter.shared.reloadAllTimelines() } }
+    @Published var cityIdx: Int = suite.integer(forKey: "city_idx") { didSet { suite.set(cityIdx, forKey: "city_idx"); refreshAll() } }
+    @Published var methodIdx: Int = suite.integer(forKey: "method_idx") { didSet { suite.set(methodIdx, forKey: "method_idx"); refreshAll() } }
+    @Published var dstMode: Int = suite.integer(forKey: "dst_mode") { didSet { suite.set(dstMode, forKey: "dst_mode"); refreshAll() } }
+    @Published var soundNormal: Int = suite.integer(forKey: "sound_normal") { didSet { suite.set(soundNormal, forKey: "sound_normal"); refreshAll() } }
+    @Published var soundFajr: Int = suite.object(forKey: "sound_fajr") as? Int ?? 2 { didSet { suite.set(soundFajr, forKey: "sound_fajr"); refreshAll() } }
+    @Published var themeIdx: Int = suite.integer(forKey: "theme_idx") { didSet { suite.set(themeIdx, forKey: "theme_idx") } }
+    @Published var fontIdx: Int = suite.integer(forKey: "font_idx") { didSet { suite.set(fontIdx, forKey: "font_idx") } }
+    @Published var volume: Float = suite.object(forKey: "volume") as? Float ?? 0.8 { didSet { suite.set(volume, forKey: "volume"); player?.volume = volume } }
+    @Published var widgetShowCity: Bool = suite.object(forKey: "widget_show_city") as? Bool ?? true { didSet { suite.set(widgetShowCity, forKey: "widget_show_city"); WidgetCenter.shared.reloadAllTimelines() } }
+
+    @Published var enableFajr: Bool = suite.object(forKey: "enable_Fajr") as? Bool ?? true { didSet { suite.set(enableFajr, forKey: "enable_Fajr"); scheduleNotifications() } }
+    @Published var enableDhuhr: Bool = suite.object(forKey: "enable_Dhuhr") as? Bool ?? true { didSet { suite.set(enableDhuhr, forKey: "enable_Dhuhr"); scheduleNotifications() } }
+    @Published var enableAsr: Bool = suite.object(forKey: "enable_Asr") as? Bool ?? true { didSet { suite.set(enableAsr, forKey: "enable_Asr"); scheduleNotifications() } }
+    @Published var enableMaghrib: Bool = suite.object(forKey: "enable_Maghrib") as? Bool ?? true { didSet { suite.set(enableMaghrib, forKey: "enable_Maghrib"); scheduleNotifications() } }
+    @Published var enableIsha: Bool = suite.object(forKey: "enable_Isha") as? Bool ?? true { didSet { suite.set(enableIsha, forKey: "enable_Isha"); scheduleNotifications() } }
+    @Published var enableReminder: Bool = suite.object(forKey: "enable_reminder") as? Bool ?? true { didSet { suite.set(enableReminder, forKey: "enable_reminder"); scheduleNotifications() } }
+
+    @Published var hexCity: String = suite.string(forKey: "hex_city") ?? "#00579C" { didSet { suite.set(hexCity, forKey: "hex_city") } }
+    @Published var hexDate: String = suite.string(forKey: "hex_date") ?? "#00695C" { didSet { suite.set(hexDate, forKey: "hex_date") } }
+    @Published var hexRem: String = suite.string(forKey: "hex_rem") ?? "#004D40" { didSet { suite.set(hexRem, forKey: "hex_rem") } }
+    @Published var hexHours: String = suite.string(forKey: "hex_hours") ?? "#1A237E" { didSet { suite.set(hexHours, forKey: "hex_hours") } }
+
+    @Published var customBgData: Data? = suite.data(forKey: "custom_bg") { didSet { suite.set(customBgData, forKey: "custom_bg") } }
     @Published var isPlaying = false
     @Published var timings: [String: String] = [:]
 
@@ -109,6 +116,36 @@ class PrayerEngine: ObservableObject {
         registerBundledFonts()
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { _, _ in }
         refreshAll()
+    }
+
+    func colorFromHex(_ hex: String) -> Color {
+        var h = hex.trimmingCharacters(in: CharacterSet.alphanumerics.inverted)
+        if h.count != 6 { h = "00579C" }
+        var int: UInt64 = 0
+        Scanner(string: h).scanHexInt64(&int)
+        return Color(red: Double((int >> 16) & 0xFF) / 255.0, green: Double((int >> 8) & 0xFF) / 255.0, blue: Double(int & 0xFF) / 255.0)
+    }
+
+    func hexFromColor(_ color: Color) -> String {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        UIColor(color).getRed(&r, green: &g, blue: &b, alpha: &a)
+        return String(format: "#%02X%02X%02X", Int(r * 255), Int(g * 255), Int(b * 255))
+    }
+
+    func prayerName(_ key: String) -> String {
+        let map: [String: [String]] = [
+            "Fajr": ["الفجر", "Fajr", "Fajr", "Fajr"],
+            "Sunrise": ["الشروق", "Lever du soleil", "Sunrise", "Alba"],
+            "Dhuhr": ["الظهر", "Dhuhr", "Dhuhr", "Dhuhr"],
+            "Asr": ["العصر", "Asr", "Asr", "Asr"],
+            "Maghrib": ["المغرب", "Maghrib", "Maghrib", "Maghrib"],
+            "Isha": ["العشاء", "Isha", "Isha", "Isha"]
+        ]
+        return map[key]?[min(max(appLang, 0), 3)] ?? key
+    }
+
+    func tr(_ ar: String, _ fr: String, _ en: String, _ it: String) -> String {
+        [ar, fr, en, it][min(max(appLang, 0), 3)]
     }
 
     private func registerBundledFonts() {
@@ -124,21 +161,8 @@ class PrayerEngine: ObservableObject {
         }
     }
 
-    var activeCustomColor: Color {
-        Color(red: textColorR, green: textColorG, blue: textColorB)
-    }
-
-    func setCustomColor(_ color: Color) {
-        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
-        if UIColor(color).getRed(&r, green: &g, blue: &b, alpha: &a) {
-            textColorR = Double(r); textColorG = Double(g); textColorB = Double(b)
-        }
-    }
-
     func appFont(size: CGFloat, bold: Bool = true) -> Font {
-        if let name = loadedFontNames[fontIdx] {
-            return .custom(name, size: size)
-        }
+        if let name = loadedFontNames[fontIdx] { return .custom(name, size: size) }
         return bold ? .system(size: size, weight: .bold) : .system(size: size)
     }
 
@@ -210,7 +234,7 @@ class PrayerEngine: ObservableObject {
             var dc = DateComponents(); dc.hour = parts[0]; dc.minute = parts[1]
             let content = UNMutableNotificationContent()
             content.title = "الله أكبر"
-            content.body = "حان الآن موعد أذان صلاة \(arabicNames[key] ?? key)"
+            content.body = "\(tr("حان الآن موعد أذان صلاة", "C'est l'heure de la prière", "Time for prayer", "È l'ora della preghiera")) \(prayerName(key))"
             let fileBase = (key == "Fajr" ? soundFajr : soundNormal) == 1 ? "a1" : ((key == "Fajr" ? soundFajr : soundNormal) == 2 ? "a17" : "a0")
             content.sound = UNNotificationSound(named: UNNotificationSoundName("\(fileBase)_notif.m4a"))
             center.add(UNNotificationRequest(identifier: "athan_\(key)", content: content, trigger: UNCalendarNotificationTrigger(dateMatching: dc, repeats: true)))
@@ -219,8 +243,8 @@ class PrayerEngine: ObservableObject {
                 let totalMin = (parts[0] * 60 + parts[1] - 5 + 1440) % 1440
                 var dcRem = DateComponents(); dcRem.hour = totalMin / 60; dcRem.minute = totalMin % 60
                 let remContent = UNMutableNotificationContent()
-                remContent.title = "تنبيه الصلاة"
-                remContent.body = "تبقى 5 دقائق على صلاة \(arabicNames[key] ?? key)"
+                remContent.title = tr("تنبيه الصلاة", "Rappel de prière", "Prayer Reminder", "Promemoria preghiera")
+                remContent.body = "\(tr("تبقى 5 دقائق على صلاة", "5 minutes avant", "5 minutes until", "5 minuti prima di")) \(prayerName(key))"
                 remContent.sound = .default
                 center.add(UNNotificationRequest(identifier: "rem_\(key)", content: remContent, trigger: UNCalendarNotificationTrigger(dateMatching: dcRem, repeats: true)))
             }
@@ -232,7 +256,7 @@ class PrayerEngine: ObservableObject {
         let idx = isFajr ? soundFajr : soundNormal
         let customKey = isFajr ? "custom_fajr_file" : "custom_normal_file"
         var audioUrl: URL? = nil
-        if idx == 3, let fileName = (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).string(forKey: customKey) {
+        if idx == 3, let fileName = PrayerEngine.suite.string(forKey: customKey) {
             let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
             audioUrl = docs.appendingPathComponent(fileName)
         } else {
@@ -248,10 +272,11 @@ class PrayerEngine: ObservableObject {
 
     func stopAthan() { player?.stop(); player = nil; isPlaying = false }
 
-    func hijriDateArabic() -> String {
+    func hijriDateString() -> String {
         let fmt = DateFormatter()
         fmt.calendar = Calendar(identifier: .islamicUmmAlQura)
-        fmt.locale = Locale(identifier: "ar_MA")
+        let locs = ["ar_MA", "fr_FR", "en_US", "it_IT"]
+        fmt.locale = Locale(identifier: locs[min(max(appLang, 0), 3)])
         fmt.dateFormat = "EEEE - d MMMM yyyy"
         return fmt.string(from: Date())
     }

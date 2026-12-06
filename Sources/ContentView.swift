@@ -21,7 +21,7 @@ struct ContentView: View {
     @State var showTools = false
     @State var showVolume = false
     @State var activeTool = 0
-    @State var tasbih = UserDefaults.standard.integer(forKey: "tasbih")
+    @State var tasbih = PrayerEngine.suite.integer(forKey: "tasbih")
     let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     var isDark: Bool { engine.themeIdx == 3 || engine.themeIdx == 4 }
@@ -44,6 +44,7 @@ struct ContentView: View {
             }
 
             VStack(spacing: 12) {
+                // Barre d'icônes légèrement décalée vers la gauche
                 HStack(spacing: 18) {
                     Spacer()
                     Button { showTools = true } label: {
@@ -62,58 +63,61 @@ struct ContentView: View {
                     Button { engine.stopAthan(); exit(0) } label: {
                         Image(systemName: "power").font(.title2).foregroundColor(Color(red: 0.83, green: 0.18, blue: 0.18))
                     }
-                }.padding(.horizontal, 4)
+                }
+                .padding(.trailing, 30)
 
-                Text(engine.cities[engine.cityIdx].ar)
+                // 1. Ville avec sa propre couleur
+                Text(engine.appLang == 0 ? engine.cities[engine.cityIdx].ar : engine.cities[engine.cityIdx].en)
                     .font(engine.appFont(size: 32))
-                    .foregroundColor(engine.useCustomTextColor ? engine.activeCustomColor : (isDark ? Color(red: 0.31, green: 0.76, blue: 0.97) : Color(red: 0.0, green: 0.34, blue: 0.61)))
+                    .foregroundColor(engine.colorFromHex(engine.hexCity))
 
-                Text(engine.hijriDateArabic())
+                // 2. Date avec sa propre couleur
+                Text(engine.hijriDateString())
                     .font(engine.appFont(size: 18))
-                    .foregroundColor(engine.useCustomTextColor ? engine.activeCustomColor : (isDark ? Color(red: 0.5, green: 0.8, blue: 0.77) : Color(red: 0.0, green: 0.41, blue: 0.36)))
+                    .foregroundColor(engine.colorFromHex(engine.hexDate))
 
+                // 3. Compte à rebours sans bordure avec sa propre couleur
                 Text(nextPrayerText())
                     .font(engine.appFont(size: 20))
                     .multilineTextAlignment(.center)
-                    .foregroundColor(engine.useCustomTextColor ? engine.activeCustomColor : (isDark ? Color(red: 0.88, green: 0.95, blue: 0.95) : Color(red: 0.0, green: 0.3, blue: 0.25)))
+                    .foregroundColor(engine.colorFromHex(engine.hexRem))
                     .padding(14)
                     .frame(maxWidth: .infinity)
                     .background(isDark ? Color.black.opacity(0.22) : Color.white.opacity(0.15))
                     .cornerRadius(16)
-                    
 
+                // 4. Horaires des 6 prières sans bordure avec leur propre couleur
                 VStack(spacing: 10) {
                     ForEach(engine.prayerOrder, id: \.self) { key in
-                        Text("\(engine.arabicNames[key] ?? key) : \(engine.timings[key] ?? "--:--")")
+                        Text("\(engine.prayerName(key)) : \(engine.timings[key] ?? "--:--")")
                             .font(engine.appFont(size: 23))
-                            .foregroundColor(engine.useCustomTextColor ? engine.activeCustomColor : (isDark ? .white : Color(red: 0.1, green: 0.14, blue: 0.49)))
+                            .foregroundColor(engine.colorFromHex(engine.hexHours))
                     }
                 }
                 .padding(.vertical, 16)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(isDark ? Color.black.opacity(0.22) : Color.white.opacity(0.15))
                 .cornerRadius(16)
-                
             }
             .padding()
         }
         .onReceive(timer) { now = $0 }
         .sheet(isPresented: $showSettings) { SettingsView(engine: engine) }
-        .confirmationDialog("أدوات إضافية", isPresented: $showTools) {
-            Button("1. اتجاه القبلة (Boussole Qibla)") { activeTool = 1 }
-            Button("2. التقويم الشهري (Calendrier du mois)") { activeTool = 2 }
-            Button("3. السبحة الإلكترونية (Compteur Tasbih)") { activeTool = 3 }
+        .confirmationDialog(engine.tr("أدوات إضافية", "Outils supplémentaires", "Extra Tools", "Strumenti extra"), isPresented: $showTools) {
+            Button(engine.tr("1. اتجاه القبلة", "1. Boussole Qibla", "1. Qibla Compass", "1. Bussola Qibla")) { activeTool = 1 }
+            Button(engine.tr("2. التقويم الشهري", "2. Calendrier mensuel", "2. Monthly Calendar", "2. Calendario mensile")) { activeTool = 2 }
+            Button(engine.tr("3. السبحة الإلكترونية", "3. Compteur Tasbih", "3. Tasbih Counter", "3. Contatore Tasbih")) { activeTool = 3 }
         }
         .sheet(isPresented: Binding(get: { activeTool > 0 }, set: { if !$0 { activeTool = 0 } })) {
-            if activeTool == 1 { QiblaView(city: engine.cities[engine.cityIdx]) }
+            if activeTool == 1 { QiblaView(engine: engine) }
             else if activeTool == 2 { MonthlyView(engine: engine) }
-            else { TasbihView(count: $tasbih) }
+            else { TasbihView(engine: engine, count: $tasbih) }
         }
         .sheet(isPresented: $showVolume) {
             VStack(spacing: 20) {
-                Text("مستوى صوت الأذان : \(Int(engine.volume * 100))%").font(engine.appFont(size: 20))
+                Text("\(engine.tr("مستوى الصوت", "Volume", "Volume", "Volume")) : \(Int(engine.volume * 100))%").font(engine.appFont(size: 20))
                 Slider(value: $engine.volume, in: 0...1).padding()
-                Button("موافق") { showVolume = false }.buttonStyle(.borderedProminent)
+                Button(engine.tr("موافق", "OK", "OK", "OK")) { showVolume = false }.buttonStyle(.borderedProminent)
             }.padding().presentationDetents([.height(220)])
         }
     }
@@ -127,10 +131,12 @@ struct ContentView: View {
             guard p.count == 2, var target = cal.date(bySettingHour: p[0], minute: p[1], second: 0, of: now) else { continue }
             if target <= now { target = cal.date(byAdding: .day, value: 1, to: target)! }
             let diff = target.timeIntervalSince(now)
-            if diff < minDiff { minDiff = diff; bestName = engine.arabicNames[key] ?? key; bestTime = t }
+            if diff < minDiff { minDiff = diff; bestName = engine.prayerName(key); bestTime = t }
         }
         let s = Int(minDiff)
-        return "توقيت صلاة \(bestName) : \(bestTime)\nتبقى : \(s/3600)h \((s%3600)/60)m \(s%60)s"
+        let prefix = engine.tr("توقيت صلاة", "Prière", "Next prayer", "Prossima preghiera")
+        let rem = engine.tr("تبقى", "Reste", "Remaining", "Mancano")
+        return "\(prefix) \(bestName) : \(bestTime)\n\(rem) : \(s/3600)h \((s%3600)/60)m \(s%60)s"
     }
 }
 
@@ -144,7 +150,10 @@ struct SettingsView: View {
 
     var countries: [String] {
         var list: [String] = []
-        for c in engine.cities where !list.contains(c.countryAr) { list.append(c.countryAr) }
+        for c in engine.cities {
+            let name = engine.appLang == 0 ? c.countryAr : c.countryEn
+            if !list.contains(name) { list.append(name) }
+        }
         return list
     }
 
@@ -159,113 +168,180 @@ struct SettingsView: View {
                 ).ignoresSafeArea()
 
                 Form {
-                    Section(header: Text("1. اختيار الدولة والمدينة").font(engine.appFont(size: 16))) {
-                    Picker("الدولة", selection: $selectedCountry) {
-                        ForEach(countries, id: \.self) { Text($0).tag($0) }
+                    Section(header: Text(engine.tr("0. لغة التطبيق", "0. Langue de l'application", "0. App Language", "0. Lingua dell'app"))) {
+                        Picker(engine.tr("اللغة", "Langue", "Language", "Lingua"), selection: $engine.appLang) {
+                            Text("العربية").tag(0)
+                            Text("Français").tag(1)
+                            Text("English").tag(2)
+                            Text("Italiano").tag(3)
+                        }
+                        .onChange(of: engine.appLang) { _ in
+                            let c = engine.cities[engine.cityIdx]
+                            selectedCountry = engine.appLang == 0 ? c.countryAr : c.countryEn
+                        }
                     }
-                    .onAppear { selectedCountry = engine.cities[engine.cityIdx].countryAr }
-                    .onChange(of: selectedCountry) { newC in
-                        if let first = engine.cities.first(where: { $0.countryAr == newC }) { engine.cityIdx = first.id }
-                    }
-                    Picker("المدينة", selection: $engine.cityIdx) {
-                        ForEach(engine.cities.filter { $0.countryAr == selectedCountry }) { Text($0.ar).tag($0.id) }
-                    }
-                }
 
-                Section(header: Text("2. طريقة الحساب والتوقيت").font(engine.appFont(size: 16))) {
-                    Picker("طريقة الحساب", selection: $engine.methodIdx) { ForEach(engine.methods) { Text($0.ar).tag($0.id) } }
-                    Picker("التوقيت الصيفي", selection: $engine.dstMode) {
-                        Text("تلقائي (حسب المدينة)").tag(0); Text("إضافة ساعة (+1h)").tag(1); Text("إنقاص ساعة (-1h)").tag(2)
-                    }
-                }
-
-                Section(header: Text("3. أصوات الأذان").font(engine.appFont(size: 16))) {
-                    Picker("صوت الصلوات العادية", selection: $engine.soundNormal) {
-                        Text("أذان افتراضي (a0)").tag(0); Text("أذان 1 (a1)").tag(1); Text("أذان 17 (a17)").tag(2); Text("ملف مخصص من الهاتف").tag(3)
-                    }
-                    Button("اختر ملف MP3 من الهاتف (العادي)") { pickingAudioForFajr = false; showFileImporter = true }
-                    Picker("صوت أذان الفجر", selection: $engine.soundFajr) {
-                        Text("أذان افتراضي (a0)").tag(0); Text("أذان 1 (a1)").tag(1); Text("أذان 17 (a17)").tag(2); Text("ملف مخصص من الهاتف").tag(3)
-                    }
-                    Button("اختر ملف MP3 من الهاتف (الفجر)") { pickingAudioForFajr = true; showFileImporter = true }
-                }
-
-                Section(header: Text("4. تفعيل الأذان لكل صلاة").font(engine.appFont(size: 16))) {
-                    Toggle("أذان الفجر", isOn: $engine.enableFajr)
-                    Toggle("أذان الظهر", isOn: $engine.enableDhuhr)
-                    Toggle("أذان العصر", isOn: $engine.enableAsr)
-                    Toggle("أذان المغرب", isOn: $engine.enableMaghrib)
-                    Toggle("أذان العشاء", isOn: $engine.enableIsha)
-                    Toggle("تذكير قبل الصلاة بـ 5 دقائق", isOn: $engine.enableReminder)
-                }
-
-                Section(header: Text("5. الخلفية ونوع الخط").font(engine.appFont(size: 16))) {
-                    Picker("المظهر والألوان", selection: $engine.themeIdx) {
-                        Text("أزرق سماوي + مسجد الحسن الثاني").tag(0)
-                        Text("أزرق سماوي نقي").tag(1)
-                        Text("أخضر زمردي").tag(2)
-                        Text("ليلي داكن").tag(3)
-                        Text("صورة خلفية مخصصة").tag(4)
-                    }
-                    PhotosPicker("اختر صورة خلفية من الصور", selection: $selectedPhoto, matching: .images)
-                        .onChange(of: selectedPhoto) { item in
-                            Task {
-                                if let data = try? await item?.loadTransferable(type: Data.self) {
-                                    engine.customBgData = data; engine.themeIdx = 4
-                                }
+                    Section(header: Text(engine.tr("1. اختيار الدولة والمدينة", "1. Pays et Ville", "1. Country & City", "1. Paese e Città"))) {
+                        Picker(engine.tr("الدولة", "Pays", "Country", "Paese"), selection: $selectedCountry) {
+                            ForEach(countries, id: \.self) { Text($0).tag($0) }
+                        }
+                        .onAppear {
+                            let c = engine.cities[engine.cityIdx]
+                            selectedCountry = engine.appLang == 0 ? c.countryAr : c.countryEn
+                        }
+                        .onChange(of: selectedCountry) { newC in
+                            if let first = engine.cities.first(where: { (engine.appLang == 0 ? $0.countryAr : $0.countryEn) == newC }) {
+                                engine.cityIdx = first.id
                             }
                         }
-                    Picker("نوع الخط (Police)", selection: $engine.fontIdx) {
-                        ForEach(0..<engine.fontsList.count, id: \.self) { idx in Text(engine.fontsList[idx]).tag(idx) }
+                        Picker(engine.tr("المدينة", "Ville", "City", "Città"), selection: $engine.cityIdx) {
+                            ForEach(engine.cities.filter { (engine.appLang == 0 ? $0.countryAr : $0.countryEn) == selectedCountry }) { c in
+                                Text(engine.appLang == 0 ? c.ar : c.en).tag(c.id)
+                            }
+                        }
                     }
-                    Toggle("تخصيص لون الخط", isOn: $engine.useCustomTextColor)
-                    if engine.useCustomTextColor {
-                        ColorPicker("اختر لون الخط", selection: Binding(
-                            get: { engine.activeCustomColor },
-                            set: { engine.setCustomColor($0) }
-                        ), supportsOpacity: false)
+
+                    Section(header: Text(engine.tr("2. طريقة الحساب والتوقيت", "2. Méthode de calcul", "2. Calculation Method", "2. Metodo di calcolo"))) {
+                        Picker(engine.tr("الطريقة", "Méthode", "Method", "Metodo"), selection: $engine.methodIdx) {
+                            ForEach(engine.methods) { Text(engine.appLang == 0 ? $0.ar : $0.en).tag($0.id) }
+                        }
+                        Picker(engine.tr("التوقيت الصيفي", "Heure d'été (DST)", "Daylight Saving", "Ora legale"), selection: $engine.dstMode) {
+                            Text(engine.tr("تلقائي", "Automatique", "Auto", "Automatico")).tag(0)
+                            Text("+1h").tag(1)
+                            Text("-1h").tag(2)
+                        }
                     }
-                    Slider(value: $engine.volume, in: 0...1) { Text("الصوت") }
-                }
-            }
-            .font(engine.appFont(size: 16, bold: false))
+
+                    Section(header: Text(engine.tr("3. أصوات الأذان", "3. Sons de l'Athan", "3. Athan Sounds", "3. Suoni dell'Athan"))) {
+                        Picker(engine.tr("الصلوات العادية", "Prières normales", "Regular Prayers", "Preghiere normali"), selection: $engine.soundNormal) {
+                            Text("Athan 0 (a0)").tag(0); Text("Athan 1 (a1)").tag(1); Text("Athan 17 (a17)").tag(2); Text("MP3").tag(3)
+                        }
+                        Button(engine.tr("اختر ملف MP3 (العادي)", "Choisir MP3 (Normal)", "Pick MP3 (Normal)", "Scegli MP3 (Normale)")) { pickingAudioForFajr = false; showFileImporter = true }
+                        Picker(engine.tr("أذان الفجر", "Athan Fajr", "Fajr Athan", "Athan Fajr"), selection: $engine.soundFajr) {
+                            Text("Athan 0 (a0)").tag(0); Text("Athan 1 (a1)").tag(1); Text("Athan 17 (a17)").tag(2); Text("MP3").tag(3)
+                        }
+                        Button(engine.tr("اختر ملف MP3 (الفجر)", "Choisir MP3 (Fajr)", "Pick MP3 (Fajr)", "Scegli MP3 (Fajr)")) { pickingAudioForFajr = true; showFileImporter = true }
+                    }
+
+                    Section(header: Text(engine.tr("4. تفعيل الأذان لكل صلاة", "4. Activer / Désactiver", "4. Enable / Disable", "4. Attiva / Disattiva"))) {
+                        Toggle(engine.prayerName("Fajr"), isOn: $engine.enableFajr)
+                        Toggle(engine.prayerName("Dhuhr"), isOn: $engine.enableDhuhr)
+                        Toggle(engine.prayerName("Asr"), isOn: $engine.enableAsr)
+                        Toggle(engine.prayerName("Maghrib"), isOn: $engine.enableMaghrib)
+                        Toggle(engine.prayerName("Isha"), isOn: $engine.enableIsha)
+                        Toggle(engine.tr("تذكير قبل 5 دقائق", "Rappel 5 min avant", "5 min reminder", "Promemoria 5 min"), isOn: $engine.enableReminder)
+                    }
+
+                    Section(header: Text(engine.tr("5. المظهر والألوان المستقلة والويدجت", "5. Thèmes, Couleurs et Widget", "5. Themes, Colors & Widget", "5. Temi, Colori e Widget"))) {
+                        Picker(engine.tr("المظهر", "Thème", "Theme", "Tema"), selection: $engine.themeIdx) {
+                            Text(engine.tr("مسجد الحسن الثاني + أزرق", "Mosquée Hassan II + Bleu", "Hassan II Mosque + Blue", "Moschea Hassan II + Blu")).tag(0)
+                            Text(engine.tr("أزرق سماوي", "Bleu ciel", "Sky Blue", "Azzurro")).tag(1)
+                            Text(engine.tr("أخضر زمردي", "Vert émeraude", "Emerald Green", "Verde smeraldo")).tag(2)
+                            Text(engine.tr("ليلي داكن", "Mode sombre", "Dark Mode", "Modalità scura")).tag(3)
+                            Text(engine.tr("صورة مخصصة", "Photo perso", "Custom Photo", "Foto personalizzata")).tag(4)
+                        }
+                        PhotosPicker(engine.tr("اختر صورة خلفية", "Choisir une photo de fond", "Pick background photo", "Scegli foto sfondo"), selection: $selectedPhoto, matching: .images)
+                            .onChange(of: selectedPhoto) { item in
+                                Task {
+                                    if let data = try? await item?.loadTransferable(type: Data.self) {
+                                        engine.customBgData = data; engine.themeIdx = 4
+                                    }
+                                }
+                            }
+                        Picker(engine.tr("نوع الخط", "Police", "Font", "Carattere"), selection: $engine.fontIdx) {
+                            ForEach(0..<engine.fontsList.count, id: \.self) { idx in Text(engine.fontsList[idx]).tag(idx) }
+                        }
+
+                        ColorPicker(engine.tr("لون اسم المدينة", "Couleur : Ville", "Color: City Name", "Colore: Città"),
+                                    selection: Binding(get: { engine.colorFromHex(engine.hexCity) }, set: { engine.hexCity = engine.hexFromColor($0) }), supportsOpacity: false)
+                        ColorPicker(engine.tr("لون التاريخ", "Couleur : Date", "Color: Date", "Colore: Data"),
+                                    selection: Binding(get: { engine.colorFromHex(engine.hexDate) }, set: { engine.hexDate = engine.hexFromColor($0) }), supportsOpacity: false)
+                        ColorPicker(engine.tr("لون الوقت المتبقي", "Couleur : Compte à rebours", "Color: Countdown", "Colore: Conto alla rovescia"),
+                                    selection: Binding(get: { engine.colorFromHex(engine.hexRem) }, set: { engine.hexRem = engine.hexFromColor($0) }), supportsOpacity: false)
+                        ColorPicker(engine.tr("لون مواقيت الصلاة", "Couleur : Horaires", "Color: Prayer Times", "Colore: Orari"),
+                                    selection: Binding(get: { engine.colorFromHex(engine.hexHours) }, set: { engine.hexHours = engine.hexFromColor($0) }), supportsOpacity: false)
+
+                        Toggle(engine.tr("إظهار اسم المدينة في الويدجت", "Afficher la ville dans le Widget", "Show city name in Widget", "Mostra città nel Widget"), isOn: $engine.widgetShowCity)
+                        Slider(value: $engine.volume, in: 0...1) { Text("Volume") }
+                    }
                 }
                 .scrollContentBackground(.hidden)
                 .listRowBackground(engine.themeIdx == 3 ? Color.black.opacity(0.25) : Color.white.opacity(0.22))
+            }
             .preferredColorScheme(engine.themeIdx == 3 ? .dark : .light)
-            .navigationTitle("إعدادات الأذان")
-            .toolbar { Button("حفظ والعودة") { dismiss() } }
+            .navigationTitle(engine.tr("الإعدادات", "Paramètres", "Settings", "Impostazioni"))
+            .toolbar { Button(engine.tr("حفظ", "Enregistrer", "Save", "Salva")) { dismiss() } }
             .fileImporter(isPresented: $showFileImporter, allowedContentTypes: [.audio]) { res in
                 if case .success(let url) = res, url.startAccessingSecurityScopedResource() {
-                    defer { url.stopAccessingSecurityScopedResource() }
-                    let destName = pickingAudioForFajr ? "custom_fajr.mp3" : "custom_normal.mp3"
-                    let destUrl = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent(destName)
-                    try? FileManager.default.removeItem(at: destUrl)
-                    try? FileManager.default.copyItem(at: url, to: destUrl)
-                    UserDefaults.standard.set(destName, forKey: pickingAudioForFajr ? "custom_fajr_file" : "custom_normal_file")
-                    if pickingAudioForFajr { engine.soundFajr = 3 } else { engine.soundNormal = 3 }
-                }
-            }
-        }
-    }
+   defer { url.stopAccessingSecurityScopedResource() }
+       let destName = pickingAudioForFajr ? "custom_fajr.mp3" : "custom_normal.mp3"
+       let destUrl = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent(destName)
+       try? FileManager.default.removeItem(at: destUrl)
+       try? FileManager.default.copyItem(at: url, to: destUrl)
+           PrayerEngine.suite.set(destName, forKey: pickingAudioForFajr ? "custom_fajr_file" : "custom_normal_file")
+           if pickingAudioForFajr { engine.soundFajr = 3 } else { engine.soundNormal = 3 }
+       }
+   }
+} 
+}
 }
 
 struct QiblaView: View {
-    let city: CityInfo
+    @ObservedObject var engine: PrayerEngine
     @StateObject var compass = CompassManager()
+
     var qiblaAngle: Double {
+        let city = engine.cities[engine.cityIdx]
         let lat1 = city.lat * .pi / 180, lon1 = city.lng * .pi / 180
         let lat2 = 21.4225 * .pi / 180, lon2 = 39.8262 * .pi / 180
         let y = sin(lon2 - lon1) * cos(lat2)
         let x = cos(lat1) * sin(lat2) - sin(lat1) * cos(lat2) * cos(lon2 - lon1)
         return (atan2(y, x) * 180 / .pi + 360).truncatingRemainder(dividingBy: 360)
     }
+
+    var isAligned: Bool {
+        let diff = abs((qiblaAngle - compass.heading + 540).truncatingRemainder(dividingBy: 360) - 180)
+        return diff < 5.0
+    }
+
     var body: some View {
-        VStack(spacing: 24) {
-            Text("اتجاه القبلة - \(city.ar)").font(.title.bold())
-            Image(systemName: "arrow.up.circle.fill").resizable().frame(width: 120, height: 120).foregroundColor(.teal)
-                .rotationEffect(.degrees(qiblaAngle - compass.heading))
-            Text("زاوية القبلة: \(Int(qiblaAngle))°").font(.title2)
+        VStack(spacing: 22) {
+            Text("\(engine.tr("اتجاه القبلة", "Boussole Qibla", "Qibla Compass", "Bussola Qibla")) - \(engine.appLang == 0 ? engine.cities[engine.cityIdx].ar : engine.cities[engine.cityIdx].en)")
+                .font(.title2.bold())
+
+            ZStack {
+                ZStack {
+                    Circle().stroke(isAligned ? Color.green : Color.teal, lineWidth: 5).frame(width: 260, height: 260)
+                    ForEach(0..<36) { tick in
+                        Rectangle()
+                            .fill(tick % 9 == 0 ? Color.red : Color.gray.opacity(0.6))
+                            .frame(width: tick % 9 == 0 ? 3 : 1.5, height: tick % 9 == 0 ? 14 : 8)
+                            .offset(y: -120)
+                            .rotationEffect(.degrees(Double(tick) * 10))
+                    }
+                    Text("N").font(.headline.bold()).foregroundColor(.red).offset(y: -98)
+                    Text("S").font(.headline.bold()).foregroundColor(.primary).offset(y: 98)
+                    Text("E").font(.headline.bold()).foregroundColor(.primary).offset(x: 98)
+                    Text("W").font(.headline.bold()).foregroundColor(.primary).offset(x: -98)
+
+                    VStack(spacing: 0) {
+                        Image(systemName: "kaaba.fill").font(.title3).foregroundColor(.orange)
+                        Image(systemName: "location.north.fill").resizable().frame(width: 28, height: 75).foregroundColor(isAligned ? .green : .orange)
+                        Rectangle().fill(Color.gray.opacity(0.4)).frame(width: 4, height: 55)
+                    }
+                    .rotationEffect(.degrees(qiblaAngle))
+                }
+                .rotationEffect(.degrees(-compass.heading))
+
+                Circle().fill(Color.primary).frame(width: 14, height: 14)
+            }
+
+            Text("\(engine.tr("زاوية القبلة", "Angle Qibla", "Qibla Angle", "Angolo Qibla")): \(Int(qiblaAngle))°  |  \(engine.tr("البوصلة", "Cap", "Heading", "Bussola")): \(Int(compass.heading))°")
+                .font(.headline)
+            if isAligned {
+                Text(engine.tr("✅ أنت متجه نحو القبلة تماماً", "✅ Vous êtes aligné vers la Qibla", "✅ Aligned with Qibla", "✅ Allineato verso la Qibla"))
+                    .font(.headline.bold()).foregroundColor(.green)
+            }
         }.padding()
     }
 }
@@ -273,22 +349,57 @@ struct QiblaView: View {
 struct MonthlyView: View {
     @ObservedObject var engine: PrayerEngine
     var body: some View {
-        List(1...30, id: \.self) { day in
-            let d = Calendar.current.date(byAdding: .day, value: day - 1, to: Date())!
-            let h = engine.computeTimings(date: d, city: engine.cities[engine.cityIdx], method: engine.methods[engine.methodIdx], dstMode: engine.dstMode)
-            Text("يوم \(day): الفجر \(h["Fajr"]!) | الظهر \(h["Dhuhr"]!) | العصر \(h["Asr"]!) | المغرب \(h["Maghrib"]!) | العشاء \(h["Isha"]!)").font(.caption)
+        VStack(spacing: 0) {
+            Text(engine.tr("التقويم الشهري لمواقيت الصلاة", "Calendrier mensuel des prières", "Monthly Prayer Timetable", "Calendario mensile"))
+                .font(.headline.bold()).padding(.vertical, 10)
+
+            HStack(spacing: 2) {
+                Text(engine.tr("اليوم", "Jour", "Day", "Giorno")).frame(width: 34)
+                Text(engine.prayerName("Fajr")).frame(maxWidth: .infinity)
+                Text(engine.prayerName("Dhuhr")).frame(maxWidth: .infinity)
+                Text(engine.prayerName("Asr")).frame(maxWidth: .infinity)
+                Text(engine.prayerName("Maghrib")).frame(maxWidth: .infinity)
+                Text(engine.prayerName("Isha")).frame(maxWidth: .infinity)
+            }
+            .font(.system(size: 11, weight: .bold))
+            .foregroundColor(.white)
+            .padding(.vertical, 8)
+            .padding(.horizontal, 6)
+            .background(Color(red: 0.0, green: 0.34, blue: 0.6))
+
+            ScrollView {
+                LazyVStack(spacing: 0) {
+                    ForEach(1...30, id: \.self) { day in
+                        let d = Calendar.current.date(byAdding: .day, value: day - 1, to: Date())!
+                        let h = engine.computeTimings(date: d, city: engine.cities[engine.cityIdx], method: engine.methods[engine.methodIdx], dstMode: engine.dstMode)
+                        HStack(spacing: 2) {
+                            Text("\(day)").bold().frame(width: 34)
+                            Text(h["Fajr"] ?? "--").frame(maxWidth: .infinity)
+                            Text(h["Dhuhr"] ?? "--").frame(maxWidth: .infinity)
+                            Text(h["Asr"] ?? "--").frame(maxWidth: .infinity)
+                            Text(h["Maghrib"] ?? "--").frame(maxWidth: .infinity)
+                            Text(h["Isha"] ?? "--").frame(maxWidth: .infinity)
+                        }
+                        .font(.system(size: 11, design: .monospaced))
+                        .padding(.vertical, 7)
+                        .padding(.horizontal, 6)
+                        .background(day % 2 == 0 ? Color.teal.opacity(0.08) : Color.clear)
+                    }
+                }
+            }
         }
     }
 }
 
 struct TasbihView: View {
+    @ObservedObject var engine: PrayerEngine
     @Binding var count: Int
     var body: some View {
         VStack(spacing: 24) {
-            Text("السبحة الإلكترونية").font(.title.bold())
+            Text(engine.tr("السبحة الإلكترونية", "Compteur Tasbih", "Tasbih Counter", "Contatore Tasbih")).font(.title.bold())
             Text("\(count)").font(.system(size: 64, weight: .bold)).foregroundColor(.teal)
-            Button("سبحان الله (+1)") { count += 1; UserDefaults.standard.set(count, forKey: "tasbih") }.buttonStyle(.borderedProminent).font(.title2)
-            Button("تصفير") { count = 0; UserDefaults.standard.set(0, forKey: "tasbih") }.foregroundColor(.red)
+            Button("سبحان الله (+1)") { count += 1; PrayerEngine.suite.set(count, forKey: "tasbih") }.buttonStyle(.borderedProminent).font(.title2)
+            Button(engine.tr("تصفير", "Réinitialiser", "Reset", "Azzera")) { count = 0; PrayerEngine.suite.set(0, forKey: "tasbih") }.foregroundColor(.red)
         }.padding()
     }
 }
