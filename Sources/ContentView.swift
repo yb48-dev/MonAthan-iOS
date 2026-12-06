@@ -78,7 +78,7 @@ struct ContentView: View {
                     .foregroundColor(isDark ? Color(red: 0.88, green: 0.95, blue: 0.95) : Color(red: 0.0, green: 0.3, blue: 0.25))
                     .padding(14)
                     .frame(maxWidth: .infinity)
-                    .background(isDark ? Color.black.opacity(0.65) : Color.white.opacity(0.88))
+                    .background(isDark ? Color.black.opacity(0.22) : Color.white.opacity(0.15))
                     .cornerRadius(16)
                     .overlay(RoundedRectangle(cornerRadius: 16).stroke(isDark ? Color.cyan.opacity(0.4) : Color(red: 0.5, green: 0.8, blue: 0.77), lineWidth: 1.5))
 
@@ -91,7 +91,7 @@ struct ContentView: View {
                 }
                 .padding(.vertical, 16)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(isDark ? Color.black.opacity(0.65) : Color.white.opacity(0.88))
+                .background(isDark ? Color.black.opacity(0.22) : Color.white.opacity(0.15))
                 .cornerRadius(16)
                 .overlay(RoundedRectangle(cornerRadius: 16).stroke(isDark ? Color.cyan.opacity(0.4) : Color(red: 0.5, green: 0.8, blue: 0.77), lineWidth: 1.5))
             }

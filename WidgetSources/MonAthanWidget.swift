@@ -5,22 +5,30 @@ import CoreText
 struct PrayerEntry: TimelineEntry {
     let date: Date
     let city: String
-    let prayersLine1: String
-    let prayersLine2: String
+    let items: [(name: String, time: String)]
+    let nextIndex: Int
 }
 
 struct Provider: TimelineProvider {
     func placeholder(in context: Context) -> PrayerEntry {
-        PrayerEntry(date: Date(), city: "المنصورية", prayersLine1: "الفجر 05:30 • الظهر 12:30 • العصر 15:30", prayersLine2: "المغرب 18:10 • العشاء 19:30")
+        PrayerEntry(
+            date: Date(),
+            city: "المنصورية",
+            items: [("الفجر", "05:30"), ("الظهر", "12:30"), ("العصر", "15:30"), ("المغرب", "18:10"), ("العشاء", "19:30")],
+            nextIndex: 2
+        )
     }
+
     func getSnapshot(in context: Context, completion: @escaping (PrayerEntry) -> ()) {
         completion(buildEntry())
     }
+
     func getTimeline(in context: Context, completion: @escaping (Timeline<PrayerEntry>) -> ()) {
         let entry = buildEntry()
         let nextUpdate = Calendar.current.date(byAdding: .minute, value: 15, to: Date())!
         completion(Timeline(entries: [entry], policy: .after(nextUpdate)))
     }
+
     private func buildEntry() -> PrayerEntry {
         let engine = PrayerEngine.shared
         let defaults = UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard
@@ -29,10 +37,32 @@ struct Provider: TimelineProvider {
         let dst = defaults.integer(forKey: "dst_mode")
         let city = engine.cities[min(max(cIdx, 0), engine.cities.count - 1)]
         let method = engine.methods[min(max(mIdx, 0), engine.methods.count - 1)]
-        let h = engine.computeTimings(date: Date(), city: city, method: method, dstMode: dst)
-        let l1 = "الفجر \(h["Fajr"] ?? "--")  •  الظهر \(h["Dhuhr"] ?? "--")  •  العصر \(h["Asr"] ?? "--")"
-        let l2 = "المغرب \(h["Maghrib"] ?? "--")  •  العشاء \(h["Isha"] ?? "--")"
-        return PrayerEntry(date: Date(), city: city.ar, prayersLine1: l1, prayersLine2: l2)
+        let now = Date()
+        let h = engine.computeTimings(date: now, city: city, method: method, dstMode: dst)
+
+        let keys = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"]
+        let labels = ["الفجر", "الظهر", "العصر", "المغرب", "العشاء"]
+        var list: [(String, String)] = []
+        for i in 0..<keys.count {
+            list.append((labels[i], h[keys[i]] ?? "--:--"))
+        }
+
+        // Déterminer l index (0..4) de la prochaine prière
+        let cal = Calendar.current
+        var nextIdx = 0
+        var minDiff = TimeInterval.greatestFiniteMagnitude
+        for i in 0..<keys.count {
+            guard let tStr = h[keys[i]] else { continue }
+            let p = tStr.split(separator: ":").compactMap { Int($0) }
+            guard p.count == 2, var target = cal.date(bySettingHour: p[0], minute: p[1], second: 0, of: now) else { continue }
+            if target <= now { target = cal.date(byAdding: .day, value: 1, to: target)! }
+            let diff = target.timeIntervalSince(now)
+            if diff < minDiff {
+                minDiff = diff
+                nextIdx = i
+            }
+        }
+        return PrayerEntry(date: now, city: city.ar, items: list, nextIndex: nextIdx)
     }
 }
 
@@ -60,22 +90,65 @@ struct MonAthanWidgetEntryView: View {
     }
 
     var bgGradient: LinearGradient {
-        LinearGradient(colors: [Color(red: 0.0, green: 0.34, blue: 0.6), Color(red: 0.0, green: 0.3, blue: 0.25)], startPoint: .topLeading, endPoint: .bottomTrailing)
+        LinearGradient(
+            colors: [Color(red: 0.0, green: 0.34, blue: 0.6), Color(red: 0.0, green: 0.3, blue: 0.25)],
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
     }
 
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 6) {
             Text("\(entry.city) • مواقيت الصلاة")
-                .font(wFont(19))
+                .font(wFont(17))
                 .foregroundColor(Color(red: 1.0, green: 0.84, blue: 0.3))
-            Text(entry.prayersLine1)
-                .font(wFont(15))
-                .foregroundColor(.white)
-            Text(entry.prayersLine2)
-                .font(wFont(15))
-                .foregroundColor(.white)
+
+            // Rangée du Soleil mobile au-dessus de la prochaine prière (RTL : index 0 à droite -> index 4 à gauche)
+            HStack(spacing: 4) {
+                ForEach((0..<5).reversed(), id: \.self) { idx in
+                    VStack(spacing: 2) {
+                        if idx == entry.nextIndex {
+                            Image(systemName: entry.nextIndex == 4 ? "moon.stars.fill" : "sun.max.fill")
+                                .font(.system(size: 16))
+                                .foregroundColor(Color(red: 1.0, green: 0.84, blue: 0.25))
+                                .shadow(color: .orange.opacity(0.8), radius: 4)
+                        } else {
+                            Circle()
+                                .fill(Color.white.opacity(0.28))
+                                .frame(width: 5, height: 5)
+                                .padding(.vertical, 5)
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+            }
+            .padding(.horizontal, 2)
+
+            // 5 prières sur une seule ligne (ordre arabe droite -> gauche)
+            HStack(spacing: 4) {
+                ForEach((0..<entry.items.count).reversed(), id: \.self) { idx in
+                    let isNext = (idx == entry.nextIndex)
+                    VStack(spacing: 2) {
+                        Text(entry.items[idx].name)
+                            .font(wFont(12))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
+                            .foregroundColor(isNext ? Color(red: 1.0, green: 0.84, blue: 0.3) : .white.opacity(0.9))
+                        Text(entry.items[idx].time)
+                            .font(.system(size: 12, weight: .bold))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
+                            .foregroundColor(isNext ? Color(red: 1.0, green: 0.84, blue: 0.3) : .white)
+                    }
+                    .padding(.vertical, 4)
+                    .frame(maxWidth: .infinity)
+                    .background(isNext ? Color.white.opacity(0.18) : Color.clear)
+                    .cornerRadius(8)
+                }
+            }
         }
-        .padding()
+        .padding(.horizontal, 8)
+        .padding(.vertical, 6)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .containerBackground(for: .widget) { bgGradient }
     }
