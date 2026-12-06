@@ -1,34 +1,60 @@
 import WidgetKit
 import SwiftUI
 import CoreText
+import AppIntents
+
+enum CityDisplayMode: String, AppEnum {
+    case withCity
+    case withoutCity
+
+    static var typeDisplayRepresentation: TypeDisplayRepresentation = "عرض المدينة"
+    static var caseDisplayRepresentations: [CityDisplayMode: DisplayRepresentation] = [
+        .withCity: "مع اسم المدينة (يميناً)",
+        .withoutCity: "بدون اسم المدينة"
+    ]
+}
+
+struct SelectCityModeIntent: WidgetConfigurationIntent {
+    static var title: LocalizedStringResource = "خيارات العرض"
+    static var description = IntentDescription("اختر عرض مواقيت الصلاة مع المدينة أو بدونها")
+
+    @Parameter(title: "نوع العرض", default: .withCity)
+    var displayMode: CityDisplayMode
+}
 
 struct PrayerEntry: TimelineEntry {
     let date: Date
     let city: String
+    let showCity: Bool
     let nextPrayerName: String
     let nextPrayerDate: Date
     let items: [(name: String, time: String)]
     let nextIndex: Int
 }
 
-struct Provider: TimelineProvider {
+struct Provider: AppIntentTimelineProvider {
     func placeholder(in context: Context) -> PrayerEntry {
-        PrayerEntry(date: Date(), city: "المنصورية", nextPrayerName: "العصر",
+        PrayerEntry(date: Date(), city: "المنصورية", showCity: true, nextPrayerName: "العصر",
                     nextPrayerDate: Date().addingTimeInterval(3600),
                     items: [("الفجر", "05:30"), ("الظهر", "12:30"), ("العصر", "15:30"), ("المغرب", "18:10"), ("العشاء", "19:30")], nextIndex: 2)
     }
-    func getSnapshot(in context: Context, completion: @escaping (PrayerEntry) -> ()) { completion(buildEntry(for: Date())) }
-    func getTimeline(in context: Context, completion: @escaping (Timeline<PrayerEntry>) -> ()) {
-        var entries: [PrayerEntry] = []
-        let now = Date()
-        for step in 0..<6 {
-            let t = Calendar.current.date(byAdding: .hour, value: step * 3, to: now)!
-            entries.append(buildEntry(for: t))
-        }
-        completion(Timeline(entries: entries, policy: .atEnd))
+
+    func snapshot(for configuration: SelectCityModeIntent, in context: Context) async -> PrayerEntry {
+        buildEntry(for: Date(), showCity: configuration.displayMode == .withCity)
     }
 
-    private func buildEntry(for refDate: Date) -> PrayerEntry {
+    func timeline(for configuration: SelectCityModeIntent, in context: Context) async -> Timeline<PrayerEntry> {
+        var entries: [PrayerEntry] = []
+        let now = Date()
+        let showCity = (configuration.displayMode == .withCity)
+        for step in 0..<6 {
+            let t = Calendar.current.date(byAdding: .hour, value: step * 3, to: now)!
+            entries.append(buildEntry(for: t, showCity: showCity))
+        }
+        return Timeline(entries: entries, policy: .atEnd)
+    }
+
+    private func buildEntry(for refDate: Date, showCity: Bool) -> PrayerEntry {
         let engine = PrayerEngine.shared
         let defaults = UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard
         let cIdx = defaults.integer(forKey: "city_idx")
@@ -57,7 +83,7 @@ struct Provider: TimelineProvider {
             let diff = target.timeIntervalSince(refDate)
             if diff < minDiff { minDiff = diff; nextIdx = i; nextDate = target }
         }
-        return PrayerEntry(date: refDate, city: lang == 0 ? city.ar : city.en,
+        return PrayerEntry(date: refDate, city: lang == 0 ? city.ar : city.en, showCity: showCity,
                            nextPrayerName: labels[nextIdx], nextPrayerDate: nextDate,
                            items: list, nextIndex: nextIdx)
     }
@@ -65,7 +91,6 @@ struct Provider: TimelineProvider {
 
 struct MonAthanWidgetEntryView: View {
     var entry: Provider.Entry
-    var showCity: Bool
 
     static let widgetFontName: String? = {
         for base in ["font_rabat", "font_amiri"] {
@@ -93,7 +118,7 @@ struct MonAthanWidgetEntryView: View {
                     Text(entry.nextPrayerDate, style: .timer).font(.system(size: 13, weight: .bold)).monospacedDigit()
                 }.foregroundColor(.white)
                 Spacer()
-                if showCity {
+                if entry.showCity {
                     Text(entry.city).font(wFont(16)).foregroundColor(Color(red: 1.0, green: 0.84, blue: 0.3))
                 }
             }
@@ -132,24 +157,15 @@ struct MonAthanWidgetEntryView: View {
     }
 }
 
-struct MonAthanWidgetWithCity: Widget {
-    var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "MonAthanWidgetCity", provider: Provider()) { entry in MonAthanWidgetEntryView(entry: entry, showCity: true) }
-            .configurationDisplayName("مواقيت الصلاة (مع المدينة)").description("عرض المواقيت والوقت المتبقي واسم المدينة يميناً").supportedFamilies([.systemMedium])
-    }
-}
-
-struct MonAthanWidgetNoCity: Widget {
-    var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "MonAthanWidgetNoCity", provider: Provider()) { entry in MonAthanWidgetEntryView(entry: entry, showCity: false) }
-            .configurationDisplayName("مواقيت الصلاة (بدون المدينة)").description("عرض المواقيت والوقت المتبقي فقط").supportedFamilies([.systemMedium])
-    }
-}
-
 @main
-struct MonAthanWidgets: WidgetBundle {
-    var body: some Widget {
-        MonAthanWidgetWithCity()
-        MonAthanWidgetNoCity()
+struct MonAthanWidget: Widget {
+    let kind: String = "MonAthanWidget"
+    var body: some WidgetConfiguration {
+        AppIntentConfiguration(kind: kind, intent: SelectCityModeIntent.self, provider: Provider()) { entry in
+            MonAthanWidgetEntryView(entry: entry)
+        }
+        .configurationDisplayName("تنبه للأذان")
+        .description("عرض مواقيت الصلاة والوقت المتبقي")
+        .supportedFamilies([.systemMedium])
     }
 }
