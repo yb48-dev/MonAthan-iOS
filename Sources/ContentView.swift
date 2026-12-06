@@ -150,8 +150,16 @@ struct SettingsView: View {
 
     var body: some View {
         NavigationView {
-            Form {
-                Section(header: Text("1. اختيار الدولة والمدينة").font(engine.appFont(size: 16))) {
+            ZStack {
+                LinearGradient(
+                    colors: engine.themeIdx == 3 ? [Color(red: 0.05, green: 0.07, blue: 0.09), Color(red: 0.1, green: 0.14, blue: 0.18)]
+                        : (engine.themeIdx == 2 ? [Color(red: 0.7, green: 0.87, blue: 0.86), Color(red: 0.88, green: 0.95, blue: 0.95)]
+                        : [Color(red: 0.7, green: 0.9, blue: 0.99), Color(red: 0.88, green: 0.96, blue: 1.0), .white]),
+                    startPoint: .top, endPoint: .bottom
+                ).ignoresSafeArea()
+
+                Form {
+                    Section(header: Text("1. اختيار الدولة والمدينة").font(engine.appFont(size: 16))) {
                     Picker("الدولة", selection: $selectedCountry) {
                         ForEach(countries, id: \.self) { Text($0).tag($0) }
                     }
@@ -214,6 +222,10 @@ struct SettingsView: View {
                 }
             }
             .font(engine.appFont(size: 16, bold: false))
+                }
+                .scrollContentBackground(.hidden)
+            }
+            .preferredColorScheme(engine.themeIdx == 3 ? .dark : .light)
             .navigationTitle("إعدادات الأذان")
             .toolbar { Button("حفظ والعودة") { dismiss() } }
             .fileImporter(isPresented: $showFileImporter, allowedContentTypes: [.audio]) { res in
