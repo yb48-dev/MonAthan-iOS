@@ -5,7 +5,7 @@ targets:
   MonAthan:
     type: application
     platform: iOS
-    deploymentTarget: "16.0"
+    deploymentTarget: "17.0"
     sources: [Sources]
     entitlements:
       path: MonAthan.entitlements
@@ -31,7 +31,7 @@ targets:
   MonAthanWidget:
     type: app-extension
     platform: iOS
-    deploymentTarget: "16.0"
+    deploymentTarget: "17.0"
     entitlements:
       path: MonAthanWidget.entitlements
       properties:
