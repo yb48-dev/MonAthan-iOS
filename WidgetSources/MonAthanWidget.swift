@@ -86,6 +86,15 @@ struct MonAthanWidgetEntryView: View {
     }()
 
     func wFont(_ size: CGFloat) -> Font {
+        let idx = (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).integer(forKey: "font_idx")
+        let files = [1: "font_rabat", 2: "font_amiri", 3: "font_almaghribi", 4: "font_hussaini"]
+        if let base = files[idx], let url = Bundle.main.url(forResource: base, withExtension: "ttf") {
+            CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+            if let provider = CGDataProvider(url: url as CFURL), let cgFont = CGFont(provider) {
+                let ctFont = CTFontCreateWithGraphicsFont(cgFont, size, nil, nil)
+                return .custom(CTFontCopyPostScriptName(ctFont) as String, size: size)
+            }
+        }
         if let name = Self.widgetFontName { return .custom(name, size: size) }
         return .system(size: size, weight: .bold)
     }
