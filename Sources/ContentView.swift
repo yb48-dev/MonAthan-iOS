@@ -36,15 +36,12 @@ struct ContentView: View {
             ).ignoresSafeArea()
 
             if engine.themeIdx == 0, let uiImg = UIImage(named: "hassan2.png") {
-                Image(uiImage: uiImg)
-                    .resizable().scaledToFill().frame(height: 250).clipped().opacity(0.6).ignoresSafeArea()
+                Image(uiImage: uiImg).resizable().scaledToFill().frame(height: 250).clipped().opacity(0.6).ignoresSafeArea()
             } else if engine.themeIdx == 4, let data = engine.customBgData, let uiImg = UIImage(data: data) {
-                Image(uiImage: uiImg)
-                    .resizable().scaledToFill().ignoresSafeArea()
+                Image(uiImage: uiImg).resizable().scaledToFill().ignoresSafeArea()
             }
 
             VStack(spacing: 12) {
-                // Barre d'icônes légèrement décalée vers la gauche
                 HStack(spacing: 18) {
                     Spacer()
                     Button { showTools = true } label: {
@@ -64,19 +61,16 @@ struct ContentView: View {
                         Image(systemName: "power").font(.title2).foregroundColor(Color(red: 0.83, green: 0.18, blue: 0.18))
                     }
                 }
-                .padding(.trailing, 30)
+                .padding(.trailing, 32)
 
-                // 1. Ville avec sa propre couleur
                 Text(engine.appLang == 0 ? engine.cities[engine.cityIdx].ar : engine.cities[engine.cityIdx].en)
                     .font(engine.appFont(size: 32))
                     .foregroundColor(engine.colorFromHex(engine.hexCity))
 
-                // 2. Date avec sa propre couleur
                 Text(engine.hijriDateString())
                     .font(engine.appFont(size: 18))
                     .foregroundColor(engine.colorFromHex(engine.hexDate))
 
-                // 3. Compte à rebours sans bordure avec sa propre couleur
                 Text(nextPrayerText())
                     .font(engine.appFont(size: 20))
                     .multilineTextAlignment(.center)
@@ -86,7 +80,6 @@ struct ContentView: View {
                     .background(isDark ? Color.black.opacity(0.22) : Color.white.opacity(0.15))
                     .cornerRadius(16)
 
-                // 4. Horaires des 6 prières sans bordure avec leur propre couleur
                 VStack(spacing: 10) {
                     ForEach(engine.prayerOrder, id: \.self) { key in
                         Text("\(engine.prayerName(key)) : \(engine.timings[key] ?? "--:--")")
@@ -103,10 +96,10 @@ struct ContentView: View {
         }
         .onReceive(timer) { now = $0 }
         .sheet(isPresented: $showSettings) { SettingsView(engine: engine) }
-        .confirmationDialog(engine.tr("أدوات إضافية", "Outils supplémentaires", "Extra Tools", "Strumenti extra"), isPresented: $showTools) {
+        .confirmationDialog(engine.tr("أدوات إضافية", "Outils", "Tools", "Strumenti"), isPresented: $showTools) {
             Button(engine.tr("1. اتجاه القبلة", "1. Boussole Qibla", "1. Qibla Compass", "1. Bussola Qibla")) { activeTool = 1 }
-            Button(engine.tr("2. التقويم الشهري", "2. Calendrier mensuel", "2. Monthly Calendar", "2. Calendario mensile")) { activeTool = 2 }
-            Button(engine.tr("3. السبحة الإلكترونية", "3. Compteur Tasbih", "3. Tasbih Counter", "3. Contatore Tasbih")) { activeTool = 3 }
+            Button(engine.tr("2. التقويم الشهري", "2. Calendrier mensuel", "2. Monthly Table", "2. Calendario mensile")) { activeTool = 2 }
+            Button(engine.tr("3. السبحة الإلكترونية", "3. Tasbih", "3. Tasbih", "3. Tasbih")) { activeTool = 3 }
         }
         .sheet(isPresented: Binding(get: { activeTool > 0 }, set: { if !$0 { activeTool = 0 } })) {
             if activeTool == 1 { QiblaView(engine: engine) }
@@ -115,9 +108,9 @@ struct ContentView: View {
         }
         .sheet(isPresented: $showVolume) {
             VStack(spacing: 20) {
-                Text("\(engine.tr("مستوى الصوت", "Volume", "Volume", "Volume")) : \(Int(engine.volume * 100))%").font(engine.appFont(size: 20))
+                Text("Volume : \(Int(engine.volume * 100))%").font(engine.appFont(size: 20))
                 Slider(value: $engine.volume, in: 0...1).padding()
-                Button(engine.tr("موافق", "OK", "OK", "OK")) { showVolume = false }.buttonStyle(.borderedProminent)
+                Button("OK") { showVolume = false }.buttonStyle(.borderedProminent)
             }.padding().presentationDetents([.height(220)])
         }
     }
@@ -168,12 +161,9 @@ struct SettingsView: View {
                 ).ignoresSafeArea()
 
                 Form {
-                    Section(header: Text(engine.tr("0. لغة التطبيق", "0. Langue de l'application", "0. App Language", "0. Lingua dell'app"))) {
+                    Section(header: Text(engine.tr("0. لغة التطبيق", "0. Langue", "0. Language", "0. Lingua"))) {
                         Picker(engine.tr("اللغة", "Langue", "Language", "Lingua"), selection: $engine.appLang) {
-                            Text("العربية").tag(0)
-                            Text("Français").tag(1)
-                            Text("English").tag(2)
-                            Text("Italiano").tag(3)
+                            Text("العربية").tag(0); Text("Français").tag(1); Text("English").tag(2); Text("Italiano").tag(3)
                         }
                         .onChange(of: engine.appLang) { _ in
                             let c = engine.cities[engine.cityIdx]
@@ -181,7 +171,7 @@ struct SettingsView: View {
                         }
                     }
 
-                    Section(header: Text(engine.tr("1. اختيار الدولة والمدينة", "1. Pays et Ville", "1. Country & City", "1. Paese e Città"))) {
+                    Section(header: Text(engine.tr("1. الدولة والمدينة", "1. Pays et Ville", "1. Country & City", "1. Paese e Città"))) {
                         Picker(engine.tr("الدولة", "Pays", "Country", "Paese"), selection: $selectedCountry) {
                             ForEach(countries, id: \.self) { Text($0).tag($0) }
                         }
@@ -190,9 +180,7 @@ struct SettingsView: View {
                             selectedCountry = engine.appLang == 0 ? c.countryAr : c.countryEn
                         }
                         .onChange(of: selectedCountry) { newC in
-                            if let first = engine.cities.first(where: { (engine.appLang == 0 ? $0.countryAr : $0.countryEn) == newC }) {
-                                engine.cityIdx = first.id
-                            }
+                            if let first = engine.cities.first(where: { (engine.appLang == 0 ? $0.countryAr : $0.countryEn) == newC }) { engine.cityIdx = first.id }
                         }
                         Picker(engine.tr("المدينة", "Ville", "City", "Città"), selection: $engine.cityIdx) {
                             ForEach(engine.cities.filter { (engine.appLang == 0 ? $0.countryAr : $0.countryEn) == selectedCountry }) { c in
@@ -201,58 +189,47 @@ struct SettingsView: View {
                         }
                     }
 
-                    Section(header: Text(engine.tr("2. طريقة الحساب والتوقيت", "2. Méthode de calcul", "2. Calculation Method", "2. Metodo di calcolo"))) {
+                    Section(header: Text(engine.tr("2. الحساب والتوقيت", "2. Calcul et Heure d'été", "2. Method & DST", "2. Metodo e Ora legale"))) {
                         Picker(engine.tr("الطريقة", "Méthode", "Method", "Metodo"), selection: $engine.methodIdx) {
                             ForEach(engine.methods) { Text(engine.appLang == 0 ? $0.ar : $0.en).tag($0.id) }
                         }
-                        Picker(engine.tr("التوقيت الصيفي", "Heure d'été (DST)", "Daylight Saving", "Ora legale"), selection: $engine.dstMode) {
-                            Text(engine.tr("تلقائي", "Automatique", "Auto", "Automatico")).tag(0)
-                            Text("+1h").tag(1)
-                            Text("-1h").tag(2)
+                        Picker("DST", selection: $engine.dstMode) {
+                            Text("Auto").tag(0); Text("+1h").tag(1); Text("-1h").tag(2)
                         }
                     }
 
-                    Section(header: Text(engine.tr("3. أصوات الأذان", "3. Sons de l'Athan", "3. Athan Sounds", "3. Suoni dell'Athan"))) {
-                        Picker(engine.tr("الصلوات العادية", "Prières normales", "Regular Prayers", "Preghiere normali"), selection: $engine.soundNormal) {
-                            Text("Athan 0 (a0)").tag(0); Text("Athan 1 (a1)").tag(1); Text("Athan 17 (a17)").tag(2); Text("MP3").tag(3)
+                    Section(header: Text(engine.tr("3. أصوات الأذان", "3. Sons de l'Athan", "3. Athan Sounds", "3. Suoni Athan"))) {
+                        Picker(engine.tr("العادي", "Normal", "Normal", "Normale"), selection: $engine.soundNormal) {
+                            Text("a0").tag(0); Text("a1").tag(1); Text("a17").tag(2); Text("MP3").tag(3)
                         }
-                        Button(engine.tr("اختر ملف MP3 (العادي)", "Choisir MP3 (Normal)", "Pick MP3 (Normal)", "Scegli MP3 (Normale)")) { pickingAudioForFajr = false; showFileImporter = true }
-                        Picker(engine.tr("أذان الفجر", "Athan Fajr", "Fajr Athan", "Athan Fajr"), selection: $engine.soundFajr) {
-                            Text("Athan 0 (a0)").tag(0); Text("Athan 1 (a1)").tag(1); Text("Athan 17 (a17)").tag(2); Text("MP3").tag(3)
+                        Button(engine.tr("ملف MP3 (العادي)", "Choisir MP3 (Normal)", "Pick MP3 (Normal)", "Scegli MP3")) { pickingAudioForFajr = false; showFileImporter = true }
+                        Picker(engine.tr("الفجر", "Fajr", "Fajr", "Fajr"), selection: $engine.soundFajr) {
+                            Text("a0").tag(0); Text("a1").tag(1); Text("a17").tag(2); Text("MP3").tag(3)
                         }
-                        Button(engine.tr("اختر ملف MP3 (الفجر)", "Choisir MP3 (Fajr)", "Pick MP3 (Fajr)", "Scegli MP3 (Fajr)")) { pickingAudioForFajr = true; showFileImporter = true }
+                        Button(engine.tr("ملف MP3 (الفجر)", "Choisir MP3 (Fajr)", "Pick MP3 (Fajr)", "Scegli MP3 Fajr")) { pickingAudioForFajr = true; showFileImporter = true }
                     }
 
-                    Section(header: Text(engine.tr("4. تفعيل الأذان لكل صلاة", "4. Activer / Désactiver", "4. Enable / Disable", "4. Attiva / Disattiva"))) {
+                    Section(header: Text(engine.tr("4. تفعيل الأذان", "4. Activer / Désactiver", "4. Enable / Disable", "4. Attiva / Disattiva"))) {
                         Toggle(engine.prayerName("Fajr"), isOn: $engine.enableFajr)
                         Toggle(engine.prayerName("Dhuhr"), isOn: $engine.enableDhuhr)
                         Toggle(engine.prayerName("Asr"), isOn: $engine.enableAsr)
                         Toggle(engine.prayerName("Maghrib"), isOn: $engine.enableMaghrib)
                         Toggle(engine.prayerName("Isha"), isOn: $engine.enableIsha)
-                        Toggle(engine.tr("تذكير قبل 5 دقائق", "Rappel 5 min avant", "5 min reminder", "Promemoria 5 min"), isOn: $engine.enableReminder)
+                        Toggle(engine.tr("تذكير 5 دقائق", "Rappel 5 min", "5 min reminder", "Promemoria 5 min"), isOn: $engine.enableReminder)
                     }
 
-                    Section(header: Text(engine.tr("5. المظهر والألوان المستقلة والويدجت", "5. Thèmes, Couleurs et Widget", "5. Themes, Colors & Widget", "5. Temi, Colori e Widget"))) {
+                    Section(header: Text(engine.tr("5. المظهر والألوان والويدجت", "5. Thèmes, Couleurs et Widget", "5. Themes, Colors & Widget", "5. Temi, Colori e Widget"))) {
                         Picker(engine.tr("المظهر", "Thème", "Theme", "Tema"), selection: $engine.themeIdx) {
-                            Text(engine.tr("مسجد الحسن الثاني + أزرق", "Mosquée Hassan II + Bleu", "Hassan II Mosque + Blue", "Moschea Hassan II + Blu")).tag(0)
-                            Text(engine.tr("أزرق سماوي", "Bleu ciel", "Sky Blue", "Azzurro")).tag(1)
-                            Text(engine.tr("أخضر زمردي", "Vert émeraude", "Emerald Green", "Verde smeraldo")).tag(2)
-                            Text(engine.tr("ليلي داكن", "Mode sombre", "Dark Mode", "Modalità scura")).tag(3)
-                            Text(engine.tr("صورة مخصصة", "Photo perso", "Custom Photo", "Foto personalizzata")).tag(4)
+                            Text("Hassan II + Bleu").tag(0); Text("Bleu ciel").tag(1); Text("Vert").tag(2); Text("Sombre").tag(3); Text("Photo").tag(4)
                         }
-                        PhotosPicker(engine.tr("اختر صورة خلفية", "Choisir une photo de fond", "Pick background photo", "Scegli foto sfondo"), selection: $selectedPhoto, matching: .images)
+                        PhotosPicker(engine.tr("صورة خلفية", "Photo de fond", "Background Photo", "Foto sfondo"), selection: $selectedPhoto, matching: .images)
                             .onChange(of: selectedPhoto) { item in
-                                Task {
-                                    if let data = try? await item?.loadTransferable(type: Data.self) {
-                                        engine.customBgData = data; engine.themeIdx = 4
-                                    }
-                                }
+                                Task { if let data = try? await item?.loadTransferable(type: Data.self) { engine.customBgData = data; engine.themeIdx = 4 } }
                             }
                         Picker(engine.tr("نوع الخط", "Police", "Font", "Carattere"), selection: $engine.fontIdx) {
                             ForEach(0..<engine.fontsList.count, id: \.self) { idx in Text(engine.fontsList[idx]).tag(idx) }
                         }
-
-                        ColorPicker(engine.tr("لون اسم المدينة", "Couleur : Ville", "Color: City Name", "Colore: Città"),
+                        ColorPicker(engine.tr("لون اسم المدينة", "Couleur : Ville", "Color: City", "Colore: Città"),
                                     selection: Binding(get: { engine.colorFromHex(engine.hexCity) }, set: { engine.hexCity = engine.hexFromColor($0) }), supportsOpacity: false)
                         ColorPicker(engine.tr("لون التاريخ", "Couleur : Date", "Color: Date", "Colore: Data"),
                                     selection: Binding(get: { engine.colorFromHex(engine.hexDate) }, set: { engine.hexDate = engine.hexFromColor($0) }), supportsOpacity: false)
@@ -260,8 +237,7 @@ struct SettingsView: View {
                                     selection: Binding(get: { engine.colorFromHex(engine.hexRem) }, set: { engine.hexRem = engine.hexFromColor($0) }), supportsOpacity: false)
                         ColorPicker(engine.tr("لون مواقيت الصلاة", "Couleur : Horaires", "Color: Prayer Times", "Colore: Orari"),
                                     selection: Binding(get: { engine.colorFromHex(engine.hexHours) }, set: { engine.hexHours = engine.hexFromColor($0) }), supportsOpacity: false)
-
-                        Toggle(engine.tr("إظهار اسم المدينة في الويدجت", "Afficher la ville dans le Widget", "Show city name in Widget", "Mostra città nel Widget"), isOn: $engine.widgetShowCity)
+                        Toggle(engine.tr("إظهار المدينة في الويدجت", "Ville dans le Widget", "City in Widget", "Città nel Widget"), isOn: $engine.widgetShowCity)
                         Slider(value: $engine.volume, in: 0...1) { Text("Volume") }
                     }
                 }
@@ -270,7 +246,7 @@ struct SettingsView: View {
             }
             .preferredColorScheme(engine.themeIdx == 3 ? .dark : .light)
             .navigationTitle(engine.tr("الإعدادات", "Paramètres", "Settings", "Impostazioni"))
-            .toolbar { Button(engine.tr("حفظ", "Enregistrer", "Save", "Salva")) { dismiss() } }
+            .toolbar { Button("OK") { dismiss() } }
             .fileImporter(isPresented: $showFileImporter, allowedContentTypes: [.audio]) { res in
                 if case .success(let url) = res, url.startAccessingSecurityScopedResource() {
                     defer { url.stopAccessingSecurityScopedResource() }
@@ -300,19 +276,17 @@ struct QiblaView: View {
     }
 
     var isAligned: Bool {
-        let diff = abs((qiblaAngle - compass.heading + 540).truncatingRemainder(dividingBy: 360) - 180)
-        return diff < 5.0
+        abs((qiblaAngle - compass.heading + 540).truncatingRemainder(dividingBy: 360) - 180) < 5.0
     }
 
     var body: some View {
         VStack(spacing: 22) {
             Text("\(engine.tr("اتجاه القبلة", "Boussole Qibla", "Qibla Compass", "Bussola Qibla")) - \(engine.appLang == 0 ? engine.cities[engine.cityIdx].ar : engine.cities[engine.cityIdx].en)")
                 .font(.title2.bold())
-
             ZStack {
                 ZStack {
                     Circle().stroke(isAligned ? Color.green : Color.teal, lineWidth: 5).frame(width: 260, height: 260)
-                    ForEach(0..<36) { tick in
+                    ForEach(0..<36, id: \.self) { tick in
                         Rectangle()
                             .fill(tick % 9 == 0 ? Color.red : Color.gray.opacity(0.6))
                             .frame(width: tick % 9 == 0 ? 3 : 1.5, height: tick % 9 == 0 ? 14 : 8)
@@ -320,27 +294,20 @@ struct QiblaView: View {
                             .rotationEffect(.degrees(Double(tick) * 10))
                     }
                     Text("N").font(.headline.bold()).foregroundColor(.red).offset(y: -98)
-                    Text("S").font(.headline.bold()).foregroundColor(.primary).offset(y: 98)
-                    Text("E").font(.headline.bold()).foregroundColor(.primary).offset(x: 98)
-                    Text("W").font(.headline.bold()).foregroundColor(.primary).offset(x: -98)
-
+                    Text("S").font(.headline.bold()).offset(y: 98)
+                    Text("E").font(.headline.bold()).offset(x: 98)
+                    Text("W").font(.headline.bold()).offset(x: -98)
                     VStack(spacing: 0) {
                         Image(systemName: "kaaba.fill").font(.title3).foregroundColor(.orange)
                         Image(systemName: "location.north.fill").resizable().frame(width: 28, height: 75).foregroundColor(isAligned ? .green : .orange)
                         Rectangle().fill(Color.gray.opacity(0.4)).frame(width: 4, height: 55)
-                    }
-                    .rotationEffect(.degrees(qiblaAngle))
-                }
-                .rotationEffect(.degrees(-compass.heading))
-
+                    }.rotationEffect(.degrees(qiblaAngle))
+                }.rotationEffect(.degrees(-compass.heading))
                 Circle().fill(Color.primary).frame(width: 14, height: 14)
             }
-
-            Text("\(engine.tr("زاوية القبلة", "Angle Qibla", "Qibla Angle", "Angolo Qibla")): \(Int(qiblaAngle))°  |  \(engine.tr("البوصلة", "Cap", "Heading", "Bussola")): \(Int(compass.heading))°")
-                .font(.headline)
+            Text("Qibla: \(Int(qiblaAngle))°  |  Cap: \(Int(compass.heading))°").font(.headline)
             if isAligned {
-                Text(engine.tr("✅ أنت متجه نحو القبلة تماماً", "✅ Vous êtes aligné vers la Qibla", "✅ Aligned with Qibla", "✅ Allineato verso la Qibla"))
-                    .font(.headline.bold()).foregroundColor(.green)
+                Text(engine.tr("✅ متجه نحو القبلة تماماً", "✅ Aligné vers la Qibla", "✅ Aligned with Qibla", "✅ Allineato")).font(.headline.bold()).foregroundColor(.green)
             }
         }.padding()
     }
@@ -350,9 +317,7 @@ struct MonthlyView: View {
     @ObservedObject var engine: PrayerEngine
     var body: some View {
         VStack(spacing: 0) {
-            Text(engine.tr("التقويم الشهري لمواقيت الصلاة", "Calendrier mensuel des prières", "Monthly Prayer Timetable", "Calendario mensile"))
-                .font(.headline.bold()).padding(.vertical, 10)
-
+            Text(engine.tr("التقويم الشهري", "Calendrier mensuel", "Monthly Timetable", "Calendario mensile")).font(.headline.bold()).padding(.vertical, 10)
             HStack(spacing: 2) {
                 Text(engine.tr("اليوم", "Jour", "Day", "Giorno")).frame(width: 34)
                 Text(engine.prayerName("Fajr")).frame(maxWidth: .infinity)
@@ -360,13 +325,7 @@ struct MonthlyView: View {
                 Text(engine.prayerName("Asr")).frame(maxWidth: .infinity)
                 Text(engine.prayerName("Maghrib")).frame(maxWidth: .infinity)
                 Text(engine.prayerName("Isha")).frame(maxWidth: .infinity)
-            }
-            .font(.system(size: 11, weight: .bold))
-            .foregroundColor(.white)
-            .padding(.vertical, 8)
-            .padding(.horizontal, 6)
-            .background(Color(red: 0.0, green: 0.34, blue: 0.6))
-
+            }.font(.system(size: 11, weight: .bold)).foregroundColor(.white).padding(.vertical, 8).padding(.horizontal, 6).background(Color(red: 0.0, green: 0.34, blue: 0.6))
             ScrollView {
                 LazyVStack(spacing: 0) {
                     ForEach(1...30, id: \.self) { day in
@@ -379,11 +338,7 @@ struct MonthlyView: View {
                             Text(h["Asr"] ?? "--").frame(maxWidth: .infinity)
                             Text(h["Maghrib"] ?? "--").frame(maxWidth: .infinity)
                             Text(h["Isha"] ?? "--").frame(maxWidth: .infinity)
-                        }
-                        .font(.system(size: 11, design: .monospaced))
-                        .padding(.vertical, 7)
-                        .padding(.horizontal, 6)
-                        .background(day % 2 == 0 ? Color.teal.opacity(0.08) : Color.clear)
+                        }.font(.system(size: 11, design: .monospaced)).padding(.vertical, 7).padding(.horizontal, 6).background(day % 2 == 0 ? Color.teal.opacity(0.08) : Color.clear)
                     }
                 }
             }
