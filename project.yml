@@ -36,6 +36,9 @@ targets:
       path: MonAthanWidget.entitlements
       properties:
         com.apple.security.application-groups: [group.com.exemple.MonAthan]
+    resources:
+      - path: Resources
+        includes: ["font_*.ttf"]
     sources:
       - WidgetSources
       - Sources/PrayerEngine.swift

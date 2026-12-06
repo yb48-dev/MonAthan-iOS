@@ -6,11 +6,12 @@ struct PrayerEntry: TimelineEntry {
     let city: String
     let prayersLine1: String
     let prayersLine2: String
+    let fontIdx: Int
 }
 
 struct Provider: TimelineProvider {
     func placeholder(in context: Context) -> PrayerEntry {
-        PrayerEntry(date: Date(), city: "المنصورية", prayersLine1: "الفجر 05:30 • الظهر 12:30 • العصر 15:30", prayersLine2: "المغرب 18:10 • العشاء 19:30")
+        PrayerEntry(date: Date(), city: "المنصورية", prayersLine1: "الفجر 05:30 • الظهر 12:30 • العصر 15:30", prayersLine2: "المغرب 18:10 • العشاء 19:30", fontIdx: 0)
     }
     func getSnapshot(in context: Context, completion: @escaping (PrayerEntry) -> ()) {
         completion(buildEntry())
@@ -26,12 +27,13 @@ struct Provider: TimelineProvider {
         let cIdx = defaults.integer(forKey: "city_idx")
         let mIdx = defaults.integer(forKey: "method_idx")
         let dst = defaults.integer(forKey: "dst_mode")
+        let fIdx = defaults.integer(forKey: "font_idx")
         let city = engine.cities[min(max(cIdx, 0), engine.cities.count - 1)]
         let method = engine.methods[min(max(mIdx, 0), engine.methods.count - 1)]
         let h = engine.computeTimings(date: Date(), city: city, method: method, dstMode: dst)
         let l1 = "الفجر \(h["Fajr"] ?? "--")  •  الظهر \(h["Dhuhr"] ?? "--")  •  العصر \(h["Asr"] ?? "--")"
         let l2 = "المغرب \(h["Maghrib"] ?? "--")  •  العشاء \(h["Isha"] ?? "--")"
-        return PrayerEntry(date: Date(), city: city.ar, prayersLine1: l1, prayersLine2: l2)
+        return PrayerEntry(date: Date(), city: city.ar, prayersLine1: l1, prayersLine2: l2, fontIdx: fIdx)
     }
 }
 
@@ -40,16 +42,21 @@ struct MonAthanWidgetEntryView: View {
     var bgGradient: LinearGradient {
         LinearGradient(colors: [Color(red: 0.0, green: 0.34, blue: 0.6), Color(red: 0.0, green: 0.3, blue: 0.25)], startPoint: .topLeading, endPoint: .bottomTrailing)
     }
+    func wFont(_ size: CGFloat) -> Font {
+        let engine = PrayerEngine.shared
+        engine.fontIdx = entry.fontIdx
+        return engine.appFont(size: size)
+    }
     var body: some View {
         VStack(spacing: 8) {
             Text("\(entry.city) • مواقيت الصلاة")
-                .font(.headline.bold())
+                .font(wFont(17))
                 .foregroundColor(Color(red: 1.0, green: 0.84, blue: 0.3))
             Text(entry.prayersLine1)
-                .font(.subheadline.bold())
+                .font(wFont(14))
                 .foregroundColor(.white)
             Text(entry.prayersLine2)
-                .font(.subheadline.bold())
+                .font(wFont(14))
                 .foregroundColor(.white)
         }
         .padding()
