@@ -83,21 +83,21 @@ class PrayerEngine: ObservableObject {
     let prayerOrder = ["Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha"]
     let arabicNames = ["Fajr": "الفجر", "Sunrise": "الشروق", "Dhuhr": "الظهر", "Asr": "العصر", "Maghrib": "المغرب", "Isha": "العشاء"]
 
-    @Published var cityIdx: Int = UserDefaults.standard.integer(forKey: "city_idx") { didSet { UserDefaults.standard.set(cityIdx, forKey: "city_idx"); refreshAll() } }
-    @Published var methodIdx: Int = UserDefaults.standard.integer(forKey: "method_idx") { didSet { UserDefaults.standard.set(methodIdx, forKey: "method_idx"); refreshAll() } }
-    @Published var dstMode: Int = UserDefaults.standard.integer(forKey: "dst_mode") { didSet { UserDefaults.standard.set(dstMode, forKey: "dst_mode"); refreshAll() } }
-    @Published var soundNormal: Int = UserDefaults.standard.integer(forKey: "sound_normal") { didSet { UserDefaults.standard.set(soundNormal, forKey: "sound_normal"); refreshAll() } }
-    @Published var soundFajr: Int = UserDefaults.standard.object(forKey: "sound_fajr") as? Int ?? 2 { didSet { UserDefaults.standard.set(soundFajr, forKey: "sound_fajr"); refreshAll() } }
-    @Published var themeIdx: Int = UserDefaults.standard.integer(forKey: "theme_idx") { didSet { UserDefaults.standard.set(themeIdx, forKey: "theme_idx") } }
-    @Published var fontIdx: Int = UserDefaults.standard.integer(forKey: "font_idx") { didSet { UserDefaults.standard.set(fontIdx, forKey: "font_idx") } }
-    @Published var volume: Float = UserDefaults.standard.object(forKey: "volume") as? Float ?? 0.8 { didSet { UserDefaults.standard.set(volume, forKey: "volume"); player?.volume = volume } }
-    @Published var enableFajr: Bool = UserDefaults.standard.object(forKey: "enable_Fajr") as? Bool ?? true { didSet { UserDefaults.standard.set(enableFajr, forKey: "enable_Fajr"); scheduleNotifications() } }
-    @Published var enableDhuhr: Bool = UserDefaults.standard.object(forKey: "enable_Dhuhr") as? Bool ?? true { didSet { UserDefaults.standard.set(enableDhuhr, forKey: "enable_Dhuhr"); scheduleNotifications() } }
-    @Published var enableAsr: Bool = UserDefaults.standard.object(forKey: "enable_Asr") as? Bool ?? true { didSet { UserDefaults.standard.set(enableAsr, forKey: "enable_Asr"); scheduleNotifications() } }
-    @Published var enableMaghrib: Bool = UserDefaults.standard.object(forKey: "enable_Maghrib") as? Bool ?? true { didSet { UserDefaults.standard.set(enableMaghrib, forKey: "enable_Maghrib"); scheduleNotifications() } }
-    @Published var enableIsha: Bool = UserDefaults.standard.object(forKey: "enable_Isha") as? Bool ?? true { didSet { UserDefaults.standard.set(enableIsha, forKey: "enable_Isha"); scheduleNotifications() } }
-    @Published var enableReminder: Bool = UserDefaults.standard.object(forKey: "enable_reminder") as? Bool ?? true { didSet { UserDefaults.standard.set(enableReminder, forKey: "enable_reminder"); scheduleNotifications() } }
-    @Published var customBgData: Data? = UserDefaults.standard.data(forKey: "custom_bg") { didSet { UserDefaults.standard.set(customBgData, forKey: "custom_bg") } }
+    @Published var cityIdx: Int = (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).integer(forKey: "city_idx") { didSet { (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).set(cityIdx, forKey: "city_idx"); refreshAll() } }
+    @Published var methodIdx: Int = (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).integer(forKey: "method_idx") { didSet { (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).set(methodIdx, forKey: "method_idx"); refreshAll() } }
+    @Published var dstMode: Int = (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).integer(forKey: "dst_mode") { didSet { (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).set(dstMode, forKey: "dst_mode"); refreshAll() } }
+    @Published var soundNormal: Int = (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).integer(forKey: "sound_normal") { didSet { (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).set(soundNormal, forKey: "sound_normal"); refreshAll() } }
+    @Published var soundFajr: Int = (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).object(forKey: "sound_fajr") as? Int ?? 2 { didSet { (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).set(soundFajr, forKey: "sound_fajr"); refreshAll() } }
+    @Published var themeIdx: Int = (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).integer(forKey: "theme_idx") { didSet { (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).set(themeIdx, forKey: "theme_idx") } }
+    @Published var fontIdx: Int = (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).integer(forKey: "font_idx") { didSet { (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).set(fontIdx, forKey: "font_idx") } }
+    @Published var volume: Float = (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).object(forKey: "volume") as? Float ?? 0.8 { didSet { (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).set(volume, forKey: "volume"); player?.volume = volume } }
+    @Published var enableFajr: Bool = (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).object(forKey: "enable_Fajr") as? Bool ?? true { didSet { (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).set(enableFajr, forKey: "enable_Fajr"); scheduleNotifications() } }
+    @Published var enableDhuhr: Bool = (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).object(forKey: "enable_Dhuhr") as? Bool ?? true { didSet { (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).set(enableDhuhr, forKey: "enable_Dhuhr"); scheduleNotifications() } }
+    @Published var enableAsr: Bool = (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).object(forKey: "enable_Asr") as? Bool ?? true { didSet { (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).set(enableAsr, forKey: "enable_Asr"); scheduleNotifications() } }
+    @Published var enableMaghrib: Bool = (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).object(forKey: "enable_Maghrib") as? Bool ?? true { didSet { (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).set(enableMaghrib, forKey: "enable_Maghrib"); scheduleNotifications() } }
+    @Published var enableIsha: Bool = (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).object(forKey: "enable_Isha") as? Bool ?? true { didSet { (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).set(enableIsha, forKey: "enable_Isha"); scheduleNotifications() } }
+    @Published var enableReminder: Bool = (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).object(forKey: "enable_reminder") as? Bool ?? true { didSet { (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).set(enableReminder, forKey: "enable_reminder"); scheduleNotifications() } }
+    @Published var customBgData: Data? = (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).data(forKey: "custom_bg") { didSet { (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).set(customBgData, forKey: "custom_bg") } }
     @Published var isPlaying = false
     @Published var timings: [String: String] = [:]
 
@@ -217,7 +217,7 @@ class PrayerEngine: ObservableObject {
         let idx = isFajr ? soundFajr : soundNormal
         let customKey = isFajr ? "custom_fajr_file" : "custom_normal_file"
         var audioUrl: URL? = nil
-        if idx == 3, let fileName = UserDefaults.standard.string(forKey: customKey) {
+        if idx == 3, let fileName = (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).string(forKey: customKey) {
             let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
             audioUrl = docs.appendingPathComponent(fileName)
         } else {

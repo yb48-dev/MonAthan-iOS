@@ -193,7 +193,7 @@ struct SettingsView: View {
 
                 Section(header: Text("5. الخلفية ونوع الخط").font(engine.appFont(size: 16))) {
                     Picker("المظهر والألوان", selection: $engine.themeIdx) {
-                        Text("المسجد + أزرق سماوي").tag(0)
+                        Text("أزرق سماوي + مسجد الحسن الثاني").tag(0)
                         Text("أزرق سماوي نقي").tag(1)
                         Text("أخضر زمردي").tag(2)
                         Text("ليلي داكن").tag(3)

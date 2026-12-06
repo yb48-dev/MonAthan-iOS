@@ -7,6 +7,10 @@ targets:
     platform: iOS
     deploymentTarget: "16.0"
     sources: [Sources]
+    entitlements:
+      path: MonAthan.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.exemple.MonAthan]
     resources: [Resources, Assets.xcassets]
     settings:
       base:
@@ -24,6 +28,10 @@ targets:
     type: app-extension
     platform: iOS
     deploymentTarget: "16.0"
+    entitlements:
+      path: MonAthanWidget.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.exemple.MonAthan]
     sources:
       - WidgetSources
       - Sources/PrayerEngine.swift
