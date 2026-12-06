@@ -97,6 +97,10 @@ class PrayerEngine: ObservableObject {
     @Published var enableMaghrib: Bool = (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).object(forKey: "enable_Maghrib") as? Bool ?? true { didSet { (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).set(enableMaghrib, forKey: "enable_Maghrib"); scheduleNotifications() } }
     @Published var enableIsha: Bool = (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).object(forKey: "enable_Isha") as? Bool ?? true { didSet { (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).set(enableIsha, forKey: "enable_Isha"); scheduleNotifications() } }
     @Published var enableReminder: Bool = (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).object(forKey: "enable_reminder") as? Bool ?? true { didSet { (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).set(enableReminder, forKey: "enable_reminder"); scheduleNotifications() } }
+    @Published var useCustomTextColor: Bool = (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).bool(forKey: "use_custom_txt_color") { didSet { (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).set(useCustomTextColor, forKey: "use_custom_txt_color") } }
+    @Published var textColorR: Double = (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).object(forKey: "txt_r") as? Double ?? 0.05 { didSet { (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).set(textColorR, forKey: "txt_r") } }
+    @Published var textColorG: Double = (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).object(forKey: "txt_g") as? Double ?? 0.28 { didSet { (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).set(textColorG, forKey: "txt_g") } }
+    @Published var textColorB: Double = (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).object(forKey: "txt_b") as? Double ?? 0.63 { didSet { (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).set(textColorB, forKey: "txt_b") } }
     @Published var customBgData: Data? = (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).data(forKey: "custom_bg") { didSet { (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).set(customBgData, forKey: "custom_bg") } }
     @Published var isPlaying = false
     @Published var timings: [String: String] = [:]
@@ -117,6 +121,17 @@ class PrayerEngine: ObservableObject {
                     loadedFontNames[idx] = CTFontCopyPostScriptName(ctFont) as String
                 }
             }
+        }
+    }
+
+    var activeCustomColor: Color {
+        Color(red: textColorR, green: textColorG, blue: textColorB)
+    }
+
+    func setCustomColor(_ color: Color) {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        if UIColor(color).getRed(&r, green: &g, blue: &b, alpha: &a) {
+            textColorR = Double(r); textColorG = Double(g); textColorB = Double(b)
         }
     }
 

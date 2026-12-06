@@ -1,35 +1,46 @@
 import WidgetKit
 import SwiftUI
 import CoreText
+import AppIntents
+
+struct MonAthanWidgetIntent: WidgetConfigurationIntent {
+    static var title: LocalizedStringResource = "خيارات عرض الويدجت"
+    static var description = IntentDescription("إظهار أو إخفاء اسم المدينة في الويدجت")
+
+    @Parameter(title: "إظهار اسم المدينة", default: true)
+    var showCity: Bool
+}
 
 struct PrayerEntry: TimelineEntry {
     let date: Date
     let city: String
+    let showCity: Bool
     let items: [(name: String, time: String)]
     let nextIndex: Int
 }
 
-struct Provider: TimelineProvider {
+struct Provider: AppIntentTimelineProvider {
     func placeholder(in context: Context) -> PrayerEntry {
         PrayerEntry(
             date: Date(),
             city: "المنصورية",
+            showCity: true,
             items: [("الفجر", "05:30"), ("الظهر", "12:30"), ("العصر", "15:30"), ("المغرب", "18:10"), ("العشاء", "19:30")],
             nextIndex: 2
         )
     }
 
-    func getSnapshot(in context: Context, completion: @escaping (PrayerEntry) -> ()) {
-        completion(buildEntry())
+    func snapshot(for configuration: MonAthanWidgetIntent, in context: Context) async -> PrayerEntry {
+        buildEntry(showCity: configuration.showCity)
     }
 
-    func getTimeline(in context: Context, completion: @escaping (Timeline<PrayerEntry>) -> ()) {
-        let entry = buildEntry()
+    func timeline(for configuration: MonAthanWidgetIntent, in context: Context) async -> Timeline<PrayerEntry> {
+        let entry = buildEntry(showCity: configuration.showCity)
         let nextUpdate = Calendar.current.date(byAdding: .minute, value: 15, to: Date())!
-        completion(Timeline(entries: [entry], policy: .after(nextUpdate)))
+        return Timeline(entries: [entry], policy: .after(nextUpdate))
     }
 
-    private func buildEntry() -> PrayerEntry {
+    private func buildEntry(showCity: Bool) -> PrayerEntry {
         let engine = PrayerEngine.shared
         let defaults = UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard
         let cIdx = defaults.integer(forKey: "city_idx")
@@ -47,7 +58,6 @@ struct Provider: TimelineProvider {
             list.append((labels[i], h[keys[i]] ?? "--:--"))
         }
 
-        // Déterminer l index (0..4) de la prochaine prière
         let cal = Calendar.current
         var nextIdx = 0
         var minDiff = TimeInterval.greatestFiniteMagnitude
@@ -62,7 +72,7 @@ struct Provider: TimelineProvider {
                 nextIdx = i
             }
         }
-        return PrayerEntry(date: now, city: city.ar, items: list, nextIndex: nextIdx)
+        return PrayerEntry(date: now, city: city.ar, showCity: showCity, items: list, nextIndex: nextIdx)
     }
 }
 
@@ -98,12 +108,13 @@ struct MonAthanWidgetEntryView: View {
     }
 
     var body: some View {
-        VStack(spacing: 6) {
-            Text("\(entry.city) • مواقيت الصلاة")
-                .font(wFont(17))
-                .foregroundColor(Color(red: 1.0, green: 0.84, blue: 0.3))
+        VStack(spacing: entry.showCity ? 6 : 10) {
+            if entry.showCity {
+                Text("\(entry.city) • مواقيت الصلاة")
+                    .font(wFont(17))
+                    .foregroundColor(Color(red: 1.0, green: 0.84, blue: 0.3))
+            }
 
-            // Rangée du Soleil mobile au-dessus de la prochaine prière (RTL : index 0 à droite -> index 4 à gauche)
             HStack(spacing: 4) {
                 ForEach((0..<5).reversed(), id: \.self) { idx in
                     VStack(spacing: 2) {
@@ -124,7 +135,6 @@ struct MonAthanWidgetEntryView: View {
             }
             .padding(.horizontal, 2)
 
-            // 5 prières sur une seule ligne (ordre arabe droite -> gauche)
             HStack(spacing: 4) {
                 ForEach((0..<entry.items.count).reversed(), id: \.self) { idx in
                     let isNext = (idx == entry.nextIndex)
@@ -158,7 +168,7 @@ struct MonAthanWidgetEntryView: View {
 struct MonAthanWidget: Widget {
     let kind: String = "MonAthanWidget"
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: kind, provider: Provider()) { entry in
+        AppIntentConfiguration(kind: kind, intent: MonAthanWidgetIntent.self, provider: Provider()) { entry in
             MonAthanWidgetEntryView(entry: entry)
         }
         .configurationDisplayName("تنبه للأذان")

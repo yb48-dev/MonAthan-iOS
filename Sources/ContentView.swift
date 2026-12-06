@@ -66,34 +66,34 @@ struct ContentView: View {
 
                 Text(engine.cities[engine.cityIdx].ar)
                     .font(engine.appFont(size: 32))
-                    .foregroundColor(isDark ? Color(red: 0.31, green: 0.76, blue: 0.97) : Color(red: 0.0, green: 0.34, blue: 0.61))
+                    .foregroundColor(engine.useCustomTextColor ? engine.activeCustomColor : (isDark ? Color(red: 0.31, green: 0.76, blue: 0.97) : Color(red: 0.0, green: 0.34, blue: 0.61)))
 
                 Text(engine.hijriDateArabic())
                     .font(engine.appFont(size: 18))
-                    .foregroundColor(isDark ? Color(red: 0.5, green: 0.8, blue: 0.77) : Color(red: 0.0, green: 0.41, blue: 0.36))
+                    .foregroundColor(engine.useCustomTextColor ? engine.activeCustomColor : (isDark ? Color(red: 0.5, green: 0.8, blue: 0.77) : Color(red: 0.0, green: 0.41, blue: 0.36)))
 
                 Text(nextPrayerText())
                     .font(engine.appFont(size: 20))
                     .multilineTextAlignment(.center)
-                    .foregroundColor(isDark ? Color(red: 0.88, green: 0.95, blue: 0.95) : Color(red: 0.0, green: 0.3, blue: 0.25))
+                    .foregroundColor(engine.useCustomTextColor ? engine.activeCustomColor : (isDark ? Color(red: 0.88, green: 0.95, blue: 0.95) : Color(red: 0.0, green: 0.3, blue: 0.25)))
                     .padding(14)
                     .frame(maxWidth: .infinity)
                     .background(isDark ? Color.black.opacity(0.22) : Color.white.opacity(0.15))
                     .cornerRadius(16)
-                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(isDark ? Color.cyan.opacity(0.4) : Color(red: 0.5, green: 0.8, blue: 0.77), lineWidth: 1.5))
+                    
 
                 VStack(spacing: 10) {
                     ForEach(engine.prayerOrder, id: \.self) { key in
                         Text("\(engine.arabicNames[key] ?? key) : \(engine.timings[key] ?? "--:--")")
                             .font(engine.appFont(size: 23))
-                            .foregroundColor(isDark ? .white : Color(red: 0.1, green: 0.14, blue: 0.49))
+                            .foregroundColor(engine.useCustomTextColor ? engine.activeCustomColor : (isDark ? .white : Color(red: 0.1, green: 0.14, blue: 0.49)))
                     }
                 }
                 .padding(.vertical, 16)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(isDark ? Color.black.opacity(0.22) : Color.white.opacity(0.15))
                 .cornerRadius(16)
-                .overlay(RoundedRectangle(cornerRadius: 16).stroke(isDark ? Color.cyan.opacity(0.4) : Color(red: 0.5, green: 0.8, blue: 0.77), lineWidth: 1.5))
+                
             }
             .padding()
         }
@@ -217,6 +217,13 @@ struct SettingsView: View {
                         }
                     Picker("نوع الخط (Police)", selection: $engine.fontIdx) {
                         ForEach(0..<engine.fontsList.count, id: \.self) { idx in Text(engine.fontsList[idx]).tag(idx) }
+                    }
+                    Toggle("تخصيص لون الخط", isOn: $engine.useCustomTextColor)
+                    if engine.useCustomTextColor {
+                        ColorPicker("اختر لون الخط", selection: Binding(
+                            get: { engine.activeCustomColor },
+                            set: { engine.setCustomColor($0) }
+                        ), supportsOpacity: false)
                     }
                     Slider(value: $engine.volume, in: 0...1) { Text("الصوت") }
                 }
