@@ -224,6 +224,7 @@ struct SettingsView: View {
             .font(engine.appFont(size: 16, bold: false))
                 }
                 .scrollContentBackground(.hidden)
+                .listRowBackground(engine.themeIdx == 3 ? Color.black.opacity(0.25) : Color.white.opacity(0.22))
             .preferredColorScheme(engine.themeIdx == 3 ? .dark : .light)
             .navigationTitle("إعدادات الأذان")
             .toolbar { Button("حفظ والعودة") { dismiss() } }

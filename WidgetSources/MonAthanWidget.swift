@@ -108,7 +108,7 @@ struct MonAthanWidgetEntryView: View {
                 ForEach((0..<5).reversed(), id: \.self) { idx in
                     VStack(spacing: 2) {
                         if idx == entry.nextIndex {
-                            Image(systemName: entry.nextIndex == 4 ? "moon.stars.fill" : "sun.max.fill")
+                            Image(systemName: entry.nextIndex >= 3 ? "moon.stars.fill" : "sun.max.fill")
                                 .font(.system(size: 16))
                                 .foregroundColor(Color(red: 1.0, green: 0.84, blue: 0.25))
                                 .shadow(color: .orange.opacity(0.8), radius: 4)
