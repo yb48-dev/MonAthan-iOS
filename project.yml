@@ -21,6 +21,10 @@ targets:
       path: Info.plist
       properties:
         CFBundleDisplayName: "تنبه للأذان"
+        CFBundleIcons:
+          CFBundlePrimaryIcon:
+            CFBundleIconFiles:
+              - AppIcon60x60
         UILaunchScreen: {}
         NSLocationWhenInUseUsageDescription: "نحتاج إلى موقعك لتحديد اتجاه القبلة بدقة"
         UIBackgroundModes: [audio]
@@ -42,5 +46,9 @@ targets:
       path: WidgetInfo.plist
       properties:
         CFBundleDisplayName: "تنبه للأذان"
+        CFBundleIcons:
+          CFBundlePrimaryIcon:
+            CFBundleIconFiles:
+              - AppIcon60x60
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
