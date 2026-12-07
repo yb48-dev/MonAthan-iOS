@@ -5,25 +5,22 @@ import CoreText
 struct PrayerEntry: TimelineEntry {
     let date: Date
     let city: String
-    let showCity: Bool
-    let remPrefix: String
-    let nextPrayerDate: Date
+    let remText: String
     let items: [(name: String, time: String)]
     let nextIndex: Int
 }
 
 struct Provider: TimelineProvider {
     func placeholder(in context: Context) -> PrayerEntry {
-        PrayerEntry(date: Date(), city: "المنصورية", showCity: true, remPrefix: "تبقى",
-                    nextPrayerDate: Date().addingTimeInterval(3600),
+        PrayerEntry(date: Date(), city: "المنصورية", remText: "تبقى 1h 20m",
                     items: [("الفجر", "05:30"), ("الظهر", "12:30"), ("العصر", "15:30"), ("المغرب", "18:10"), ("العشاء", "19:30")], nextIndex: 2)
     }
     func getSnapshot(in context: Context, completion: @escaping (PrayerEntry) -> ()) { completion(buildEntry(for: Date())) }
     func getTimeline(in context: Context, completion: @escaping (Timeline<PrayerEntry>) -> ()) {
         var entries: [PrayerEntry] = []
         let now = Date()
-        for step in 0..<6 {
-            let t = Calendar.current.date(byAdding: .hour, value: step * 3, to: now)!
+        for step in 0..<24 {
+            let t = Calendar.current.date(byAdding: .minute, value: step * 15, to: now)!
             entries.append(buildEntry(for: t))
         }
         completion(Timeline(entries: entries, policy: .atEnd))
@@ -35,7 +32,6 @@ struct Provider: TimelineProvider {
         let mIdx = defaults.integer(forKey: "method_idx")
         let dst = defaults.integer(forKey: "dst_mode")
         let lang = defaults.integer(forKey: "app_lang")
-        let showCity = defaults.object(forKey: "widget_show_city") as? Bool ?? true
 
         let city = engine.cities[min(max(cIdx, 0), engine.cities.count - 1)]
         let method = engine.methods[min(max(mIdx, 0), engine.methods.count - 1)]
@@ -48,25 +44,26 @@ struct Provider: TimelineProvider {
 
         let cal = Calendar.current
         var nextIdx = 0
-        var nextDate = cal.date(byAdding: .hour, value: 1, to: refDate)!
-        var minDiff = TimeInterval.greatestFiniteMagnitude
+        var minDiff: TimeInterval = 3600
+        var bestDiff = TimeInterval.greatestFiniteMagnitude
         for i in 0..<keys.count {
             guard let tStr = h[keys[i]] else { continue }
             let p = tStr.split(separator: ":").compactMap { Int($0) }
             guard p.count == 2, var target = cal.date(bySettingHour: p[0], minute: p[1], second: 0, of: refDate) else { continue }
             if target <= refDate { target = cal.date(byAdding: .day, value: 1, to: target)! }
             let diff = target.timeIntervalSince(refDate)
-            if diff < minDiff { minDiff = diff; nextIdx = i; nextDate = target }
+            if diff < bestDiff { bestDiff = diff; minDiff = diff; nextIdx = i }
         }
+        let mins = Int(minDiff / 60)
         let remPrefix = ["تبقى", "Reste", "In", "Tra"][min(max(lang, 0), 3)]
-        return PrayerEntry(date: refDate, city: lang == 0 ? city.ar : city.en, showCity: showCity,
-                           remPrefix: remPrefix, nextPrayerDate: nextDate,
-                           items: list, nextIndex: nextIdx)
+        let remText = "\(remPrefix) \(mins / 60)h \(mins % 60)m"
+        return PrayerEntry(date: refDate, city: lang == 0 ? city.ar : city.en, remText: remText, items: list, nextIndex: nextIdx)
     }
 }
 
 struct MonAthanWidgetEntryView: View {
     var entry: Provider.Entry
+    var showCity: Bool
 
     func wFont(_ size: CGFloat) -> Font {
         let idx = (UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).integer(forKey: "font_idx")
@@ -84,23 +81,11 @@ struct MonAthanWidgetEntryView: View {
 
     var body: some View {
         VStack(spacing: 6) {
-            HStack(spacing: 6) {
-                if entry.showCity {
-                    Text("\(entry.city) •")
-                        .font(wFont(16))
-                        .foregroundColor(Color(red: 1.0, green: 0.84, blue: 0.3))
-                }
-                Text(entry.remPrefix)
-                    .font(wFont(14))
-                    .foregroundColor(.white)
-                Text(timerInterval: Date()...max(Date().addingTimeInterval(1), entry.nextPrayerDate), countsDown: true)
-                    .font(.system(size: 13, weight: .bold))
-                    .monospacedDigit()
-                    .foregroundColor(.white)
-            }
-            .environment(\.layoutDirection, .rightToLeft)
-            .multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity, alignment: .center)
+            Text(showCity ? "\(entry.city)  •  \(entry.remText)" : entry.remText)
+                .font(wFont(15))
+                .foregroundColor(showCity ? Color(red: 1.0, green: 0.84, blue: 0.3) : .white)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity, alignment: .center)
 
             HStack(spacing: 4) {
                 ForEach((0..<5).reversed(), id: \.self) { idx in
@@ -134,15 +119,24 @@ struct MonAthanWidgetEntryView: View {
     }
 }
 
-@main
-struct MonAthanWidget: Widget {
-    let kind: String = "MonAthanWidget"
+struct WidgetWithCity: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: kind, provider: Provider()) { entry in
-            MonAthanWidgetEntryView(entry: entry)
-        }
-        .configurationDisplayName("تنبه للأذان")
-        .description("عرض مواقيت الصلاة والوقت المتبقي")
-        .supportedFamilies([.systemMedium])
+        StaticConfiguration(kind: "MonAthanWidgetCity", provider: Provider()) { entry in MonAthanWidgetEntryView(entry: entry, showCity: true) }
+            .configurationDisplayName("مواقيت الصلاة (مع المدينة)").description("عرض المدينة والوقت المتبقي والمواقيت").supportedFamilies([.systemMedium])
+    }
+}
+
+struct WidgetWithoutCity: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "MonAthanWidgetNoCity", provider: Provider()) { entry in MonAthanWidgetEntryView(entry: entry, showCity: false) }
+            .configurationDisplayName("مواقيت الصلاة (بدون المدينة)").description("عرض الوقت المتبقي والمواقيت فقط").supportedFamilies([.systemMedium])
+    }
+}
+
+@main
+struct MonAthanWidgetBundle: WidgetBundle {
+    var body: some Widget {
+        WidgetWithCity()
+        WidgetWithoutCity()
     }
 }

@@ -289,7 +289,6 @@ struct SettingsView: View {
                                         selection: Binding(get: { engine.colorFromHex(engine.hexRem) }, set: { engine.hexRem = engine.hexFromColor($0) }), supportsOpacity: false)
                             ColorPicker(engine.tr("لون مواقيت الصلاة", "Couleur : Horaires", "Color: Prayer Times", "Colore: Orari"),
                                         selection: Binding(get: { engine.colorFromHex(engine.hexHours) }, set: { engine.hexHours = engine.hexFromColor($0) }), supportsOpacity: false)
-                            Toggle(engine.tr("إظهار المدينة في الويدجت", "Afficher la ville dans le Widget", "Show city in Widget", "Mostra città nel Widget"), isOn: $engine.widgetShowCity)
                             Slider(value: $engine.volume, in: 0...1) { Text("Volume") }
                         }
                     }
