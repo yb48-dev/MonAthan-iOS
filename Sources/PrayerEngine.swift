@@ -123,18 +123,18 @@ class PrayerEngine: ObservableObject {
     }
 
 
-    func flagForCountry(_ countryEn: String) -> String {
-        if countryEn.contains("Maroc") { return "🇲🇦" }
-        if countryEn.contains("Alg") { return "🇩🇿" }
-        if countryEn.contains("Tunis") { return "🇹🇳" }
-        if countryEn.contains("gypt") { return "🇪🇬" }
-        if countryEn.contains("Arabie") || countryEn.contains("KSA") { return "🇸🇦" }
-        if countryEn.contains("France") { return "🇫🇷" }
-        if countryEn.contains("Ital") { return "🇮🇹" }
-        if countryEn.contains("Espag") { return "🇪🇸" }
-        if countryEn.contains("Belg") { return "🇧🇪" }
-        if countryEn.contains("Allem") { return "🇩🇪" }
-        if countryEn.contains("Royaume") || countryEn.contains("UK") { return "🇬🇧" }
+    func flagForCountry(_ c: String) -> String {
+        if c.contains("Maroc") || c.contains("المغرب") { return "🇲🇦" }
+        if c.contains("Alg") || c.contains("الجزائر") { return "🇩🇿" }
+        if c.contains("Tunis") || c.contains("تونس") { return "🇹🇳" }
+        if c.contains("gypt") || c.contains("مصر") { return "🇪🇬" }
+        if c.contains("Arabie") || c.contains("KSA") || c.contains("السعودية") { return "🇸🇦" }
+        if c.contains("France") || c.contains("فرنسا") { return "🇫🇷" }
+        if c.contains("Ital") || c.contains("إيطاليا") { return "🇮🇹" }
+        if c.contains("Espag") || c.contains("إسبانيا") { return "🇪🇸" }
+        if c.contains("Belg") || c.contains("بلجيكا") { return "🇧🇪" }
+        if c.contains("Allem") || c.contains("ألمانيا") { return "🇩🇪" }
+        if c.contains("Royaume") || c.contains("UK") || c.contains("بريطانيا") { return "🇬🇧" }
         return "🌍"
     }
     func currentFlag() -> String {
