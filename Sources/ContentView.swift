@@ -21,6 +21,7 @@ struct ContentView: View {
     @State var showTools = false
     @State var showVolume = false
     @State var activeTool = 0
+    @State var douaaDate = Date()
     @State var tasbih = PrayerEngine.suite.integer(forKey: "tasbih")
     let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
@@ -43,6 +44,9 @@ struct ContentView: View {
 
             VStack(spacing: 12) {
                 HStack(spacing: 18) {
+                    Button { showTools = true } label: {
+                        Image(systemName: "line.3.horizontal").font(.title2).foregroundColor(Color(red: 0.0, green: 0.41, blue: 0.36))
+                    }
                     Spacer()
                     Button { showTools = true } label: {
                         Image(systemName: "safari.fill").font(.title2).foregroundColor(Color(red: 0.01, green: 0.53, blue: 0.82))
@@ -96,15 +100,52 @@ struct ContentView: View {
         }
         .onReceive(timer) { now = $0 }
         .sheet(isPresented: $showSettings) { SettingsView(engine: engine) }
-        .confirmationDialog(engine.tr("أدوات إضافية", "Outils", "Tools", "Strumenti"), isPresented: $showTools) {
-            Button(engine.tr("1. اتجاه القبلة", "1. Boussole Qibla", "1. Qibla Compass", "1. Bussola Qibla")) { activeTool = 1 }
-            Button(engine.tr("2. التقويم الشهري", "2. Calendrier mensuel", "2. Monthly Table", "2. Calendario mensile")) { activeTool = 2 }
-            Button(engine.tr("3. السبحة الإلكترونية", "3. Tasbih", "3. Tasbih", "3. Tasbih")) { activeTool = 3 }
+        .confirmationDialog(engine.tr("القائمة الرئيسية", "Menu principal", "Main Menu", "Menu principale"), isPresented: $showTools) {
+            Button(engine.tr("📖 القرآن الكريم (114 سورة)", "📖 Le Saint Coran (114 sourates)", "📖 The Holy Quran (114 Surahs)", "📖 Il Sacro Corano")) { activeTool = 4 }
+            Button(engine.tr("📿 أذكار الصباح والمساء", "📿 Adhkar Matin & Soir", "📿 Morning & Evening Adhkar", "📿 Adhkar")) { activeTool = 5 }
+            Button(engine.tr("🤲 أدعية مختارة (4 يومياً)", "🤲 Invocations / Douaa", "🤲 Supplications / Douaa", "🤲 Suppliche")) { douaaDate = Date(); activeTool = 6 }
+            Button(engine.tr("🕌 أحاديث نبوية حسب المناسبة", "🕌 Ahadith selon l'événement", "🕌 Ahadith by Occasion", "🕌 Ahadith")) { activeTool = 7 }
+            Button(engine.tr("📿 السبحة الإلكترونية", "📿 Compteur Tasbih", "📿 Tasbih Counter", "📿 Tasbih")) { activeTool = 3 }
+            Button(engine.tr("✨ أسماء الله الحسنى (99)", "✨ Les 99 Noms d'Allah", "✨ 99 Names of Allah", "✨ 99 Nomi di Allah")) { activeTool = 8 }
+            Button(engine.tr("🧭 اتجاه القبلة", "🧭 Boussole Qibla", "🧭 Qibla Compass", "🧭 Bussola Qibla")) { activeTool = 1 }
+            Button(engine.tr("📅 التقويم الشهري", "📅 Calendrier mensuel", "📅 Monthly Timetable", "📅 Calendario mensile")) { activeTool = 2 }
+            Button(engine.tr("🗓️ التقويم الهجري والميلادي", "🗓️ Calendrier Hégirien & Grégorien", "🗓️ Hijri & Gregorian Calendar", "🗓️ Calendario Egira")) { activeTool = 9 }
+            Button(engine.tr("📜 حكم وأمثال مغربية", "📜 Proverbes marocains", "📜 Moroccan Proverbs", "📜 Proverbi marocchini")) { activeTool = 10 }
         }
         .sheet(isPresented: Binding(get: { activeTool > 0 }, set: { if !$0 { activeTool = 0 } })) {
             if activeTool == 1 { QiblaView(engine: engine) }
             else if activeTool == 2 { MonthlyView(engine: engine) }
-            else { TasbihView(engine: engine, count: $tasbih) }
+            else if activeTool == 3 { TasbihView(engine: engine, count: $tasbih) }
+            else if activeTool == 4 { QuranReaderView(engine: engine) }
+            else if activeTool == 5 { AdhkarView(engine: engine) { douaaDate = Date(); activeTool = 6 } }
+            else if activeTool == 6 { DouaaView(engine: engine, targetDate: douaaDate) { activeTool = 5 } }
+            else if activeTool == 7 {
+                ExtraListSheetView(engine: engine, title: engine.tr("🕌 أحاديث نبوية", "🕌 Ahadith", "🕌 Ahadith", "🕌 Ahadith"), entries: [
+                    "« إِنَّمَا الأَعْمَالُ بِالنِّيَّاتِ، وَإِنَّمَا لِكُلِّ امْرِئٍ مَا نَوَى » (متفق عليه)",
+                    "« خَيْرُكُمْ مَنْ تَعَلَّمَ الْقُرْآنَ وَعَلَّمَهُ » (رواه البخاري)",
+                    "« مَنْ صَامَ رَمَضَانَ إِيمَانًا وَاحْتِسَابًا غُفِرَ لَهُ مَا تَقَدَّمَ مِنْ ذَنْبِهِ » (متفق عليه)",
+                    "« أَحَبُّ الأَعْمَالِ إِلَى اللَّهِ أَدْوَمُهَا وَإِنْ قَلَّ » (متفق عليه)"
+                ])
+            } else if activeTool == 8 {
+                ExtraListSheetView(engine: engine, title: engine.tr("✨ أسماء الله الحسنى", "✨ 99 Noms d'Allah", "✨ 99 Names of Allah", "✨ 99 Nomi di Allah"), entries: [
+                    "الرَّحْمَنُ • الرَّحِيمُ • الْمَلِكُ • الْقُدُّوسُ • السَّلَامُ",
+                    "الْمُؤْمِنُ • الْمُهَيْمِنُ • الْعَزِيزُ • الْجَبَّارُ • الْمُتَكَبِّرُ",
+                    "الْخَالِقُ • الْبَارِئُ • الْمُصَوِّرُ • الْغَفَّارُ • الْقَهَّارُ",
+                    "الْوَهَّابُ • الرَّزَّاقُ • الْفَتَّاحُ • الْعَلِيمُ • السَّمِيعُ • الْبَصِيرُ",
+                    "اللَّطِيفُ • الْخَبِيرُ • الْحَلِيمُ • الْعَظِيمُ • الْغَفُورُ • الشَّكُورُ",
+                    "الْحَفِيظُ • الْكَرِيمُ • الرَّقِيبُ • الْمُجِيبُ • الْوَاسِعُ • الْحَكِيمُ • الْوَدُودُ"
+                ])
+            } else if activeTool == 9 {
+                HijriDualCalendarView(engine: engine) { pickedDate in douaaDate = pickedDate; activeTool = 6 }
+            } else {
+                ExtraListSheetView(engine: engine, title: engine.tr("📜 حكم وأمثال مغربية", "📜 Proverbes marocains", "📜 Moroccan Proverbs", "📜 Proverbi marocchini"), entries: [
+                    "اللي بغا العسل يصبر لقريص النحل — Qui veut le miel supporte la piqûre des abeilles.",
+                    "القناعة كنز لا يفنى — Le contentement est un trésor inépuisable.",
+                    "يد وحدة ما كتصفقش — Une seule main n'applaudit pas.",
+                    "اللي زرع الريح يحصد العاصفة — Qui sème le vent récolte la tempête.",
+                    "الصبر مفتاح الفرج — La patience est la clé de la délivrance."
+                ])
+            }
         }
         .sheet(isPresented: $showVolume) {
             VStack(spacing: 20) {
