@@ -113,39 +113,7 @@ struct ContentView: View {
             Button(engine.tr("📜 حكم وأمثال مغربية", "📜 Proverbes marocains", "📜 Moroccan Proverbs", "📜 Proverbi marocchini")) { activeTool = 10 }
         }
         .sheet(isPresented: Binding(get: { activeTool > 0 }, set: { if !$0 { activeTool = 0 } })) {
-            if activeTool == 1 { QiblaView(engine: engine) }
-            else if activeTool == 2 { MonthlyView(engine: engine) }
-            else if activeTool == 3 { TasbihView(engine: engine, count: $tasbih) }
-            else if activeTool == 4 { QuranReaderView(engine: engine) }
-            else if activeTool == 5 { AdhkarView(engine: engine) { douaaDate = Date(); activeTool = 6 } }
-            else if activeTool == 6 { DouaaView(engine: engine, targetDate: douaaDate) { activeTool = 5 } }
-            else if activeTool == 7 {
-                ExtraListSheetView(engine: engine, title: engine.tr("🕌 أحاديث نبوية", "🕌 Ahadith", "🕌 Ahadith", "🕌 Ahadith"), entries: [
-                    "« إِنَّمَا الأَعْمَالُ بِالنِّيَّاتِ، وَإِنَّمَا لِكُلِّ امْرِئٍ مَا نَوَى » (متفق عليه)",
-                    "« خَيْرُكُمْ مَنْ تَعَلَّمَ الْقُرْآنَ وَعَلَّمَهُ » (رواه البخاري)",
-                    "« مَنْ صَامَ رَمَضَانَ إِيمَانًا وَاحْتِسَابًا غُفِرَ لَهُ مَا تَقَدَّمَ مِنْ ذَنْبِهِ » (متفق عليه)",
-                    "« أَحَبُّ الأَعْمَالِ إِلَى اللَّهِ أَدْوَمُهَا وَإِنْ قَلَّ » (متفق عليه)"
-                ])
-            } else if activeTool == 8 {
-                ExtraListSheetView(engine: engine, title: engine.tr("✨ أسماء الله الحسنى", "✨ 99 Noms d'Allah", "✨ 99 Names of Allah", "✨ 99 Nomi di Allah"), entries: [
-                    "الرَّحْمَنُ • الرَّحِيمُ • الْمَلِكُ • الْقُدُّوسُ • السَّلَامُ",
-                    "الْمُؤْمِنُ • الْمُهَيْمِنُ • الْعَزِيزُ • الْجَبَّارُ • الْمُتَكَبِّرُ",
-                    "الْخَالِقُ • الْبَارِئُ • الْمُصَوِّرُ • الْغَفَّارُ • الْقَهَّارُ",
-                    "الْوَهَّابُ • الرَّزَّاقُ • الْفَتَّاحُ • الْعَلِيمُ • السَّمِيعُ • الْبَصِيرُ",
-                    "اللَّطِيفُ • الْخَبِيرُ • الْحَلِيمُ • الْعَظِيمُ • الْغَفُورُ • الشَّكُورُ",
-                    "الْحَفِيظُ • الْكَرِيمُ • الرَّقِيبُ • الْمُجِيبُ • الْوَاسِعُ • الْحَكِيمُ • الْوَدُودُ"
-                ])
-            } else if activeTool == 9 {
-                HijriDualCalendarView(engine: engine) { pickedDate in douaaDate = pickedDate; activeTool = 6 }
-            } else {
-                ExtraListSheetView(engine: engine, title: engine.tr("📜 حكم وأمثال مغربية", "📜 Proverbes marocains", "📜 Moroccan Proverbs", "📜 Proverbi marocchini"), entries: [
-                    "اللي بغا العسل يصبر لقريص النحل — Qui veut le miel supporte la piqûre des abeilles.",
-                    "القناعة كنز لا يفنى — Le contentement est un trésor inépuisable.",
-                    "يد وحدة ما كتصفقش — Une seule main n'applaudit pas.",
-                    "اللي زرع الريح يحصد العاصفة — Qui sème le vent récolte la tempête.",
-                    "الصبر مفتاح الفرج — La patience est la clé de la délivrance."
-                ])
-            }
+            toolSheetView()
         }
         .sheet(isPresented: $showVolume) {
             VStack(spacing: 20) {
@@ -153,6 +121,45 @@ struct ContentView: View {
                 Slider(value: $engine.volume, in: 0...1).padding()
                 Button("OK") { showVolume = false }.buttonStyle(.borderedProminent)
             }.padding().presentationDetents([.height(220)])
+        }
+    }
+
+
+    @ViewBuilder
+    func toolSheetView() -> some View {
+        switch activeTool {
+        case 1: QiblaView(engine: engine)
+        case 2: MonthlyView(engine: engine)
+        case 3: TasbihView(engine: engine, count: $tasbih)
+        case 4: QuranReaderView(engine: engine)
+        case 5: AdhkarView(engine: engine) { douaaDate = Date(); activeTool = 6 }
+        case 6: DouaaView(engine: engine, targetDate: douaaDate) { activeTool = 5 }
+        case 7:
+            ExtraListSheetView(engine: engine, title: engine.tr("🕌  أحاديث نبوية", "🕌  Ahadith", "🕌  Ahadith", "🕌  Ahadith"), entries: [
+                "« إِنَّمَا الأَعْمَالُ بِالنِّيَّاتِ، وَإِنَّمَا لِكُلِّ امْرِئٍ مَا نَوَى » (متفق عليه)",
+                "« خَيْرُكُمْ مَنْ تَعَلَّمَ الْقُرْآنَ وَعَلَّمَهُ » (رواه البخاري)",
+                "« مَنْ صَامَ رَمَضَانَ إِيمَانًا وَاحْتِسَابًا غُفِرَ لَهُ مَا تَقَدَّمَ مِنْ ذَنْبِهِ » (متفق عليه)",
+                "« أَحَبُّ الأَعْمَالِ إِلَى اللَّهِ أَدْوَمُهَا وَإِنْ قَلَّ » (متفق عليه)"
+            ])
+        case 8:
+            ExtraListSheetView(engine: engine, title: engine.tr("✨  أسماء الله الحسنى", "✨  99 Noms d'Allah", "✨  99 Names of Allah", "✨  99 Nomi di Allah"), entries: [
+                "الرَّحْمَنُ • الرَّحِيمُ • الْمَلِكُ • الْقُدُّوسُ • السَّلَامُ",
+                "الْمُؤْمِنُ • الْمُهَيْمِنُ • الْعَزِيزُ • الْجَبَّارُ • الْمُتَكَبِّرُ",
+                "الْخَالِقُ • الْبَارِئُ • الْمُصَوِّرُ • الْغَفَّارُ • الْقَهَّارُ",
+                "الْوَهَّابُ • الرَّزَّاقُ • الْفَتَّاحُ • الْعَلِيمُ • السَّمِيعُ • الْبَصِيرُ",
+                "اللَّطِيفُ • الْخَبِيرُ • الْحَلِيمُ • الْعَظِيمُ • الْغَفُورُ • الشَّكُورُ",
+                "الْحَفِيظُ • الْكَرِيمُ • الرَّقِيبُ • الْمُجِيبُ • الْوَاسِعُ • الْحَكِيمُ • الْوَدُودُ"
+            ])
+        case 9:
+            HijriDualCalendarView(engine: engine) { pickedDate in douaaDate = pickedDate; activeTool = 6 }
+        default:
+            ExtraListSheetView(engine: engine, title: engine.tr("📜  حكم وأمثال مغربية", "📜  Proverbes marocains", "📜  Moroccan Proverbs", "📜  Proverbi marocchini"), entries: [
+                "اللي بغا العسل يصبر لقريص النحل — Qui veut le miel supporte la piqûre des abeilles.",
+                "القناعة كنز لا يفنى — Le contentement est un trésor inépuisable.",
+                "يد وحدة ما كتصفقش — Une seule main n'applaudit pas.",
+                "اللي زرع الريح يحصد العاصفة — Qui sème le vent récolte la tempête.",
+                "الصبر مفتاح الفرج — La patience est la clé de la délivrance."
+            ])
         }
     }
 
