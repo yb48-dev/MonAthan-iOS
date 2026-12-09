@@ -67,7 +67,7 @@ struct QuranReaderView: View {
                     } else {
                         ScrollView {
                             Text(data.pages[pg]).font(engine.appFont(size: fontSize)).multilineTextAlignment(.center).lineSpacing(8).padding()
-                        }.background(Color.white.opacity(engine.themeIdx == 3 ? 0.08 : 0.65)).cornerRadius(14).padding(.horizontal)
+                        }.foregroundColor(Color(red: 1.0, green: 0.96, blue: 0.85)).background(Color.black).cornerRadius(14).padding(.horizontal)
                     }
 
                     HStack {
@@ -94,7 +94,7 @@ struct QuranReaderView: View {
                                 Text("\(s.en) • p.\(s.p)").font(.caption).foregroundColor(.secondary)
                             }
                         }
-                    }.listStyle(.plain)
+                    }.listStyle(.plain).scrollContentBackground(.hidden).background(Color.black).foregroundColor(.white)
                 }
             }
             .navigationTitle(engine.tr("المصحف الشريف", "Le Saint Coran", "The Holy Quran", "Il Sacro Corano"))

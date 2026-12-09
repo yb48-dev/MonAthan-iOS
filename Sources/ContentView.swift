@@ -16,6 +16,7 @@ class CompassManager: NSObject, ObservableObject, CLLocationManagerDelegate {
 
 struct ContentView: View {
     @StateObject var engine = PrayerEngine.shared
+    @StateObject var weather = WeatherService.shared
     @State var now = Date()
     @State var showSettings = false
     @State var showTools = false
@@ -65,11 +66,21 @@ struct ContentView: View {
                         Image(systemName: "power").font(.title2).foregroundColor(Color(red: 0.83, green: 0.18, blue: 0.18))
                     }
                 }
-                .padding(.trailing, 32)
+                .padding(.horizontal, 12)
+                .environment(\.layoutDirection, .leftToRight)
 
                 Text("\(engine.appLang == 0 ? engine.cities[engine.cityIdx].ar : engine.cities[engine.cityIdx].en)  \(engine.currentFlag())")
                     .font(engine.appFont(size: 32))
                     .foregroundColor(engine.colorFromHex(engine.hexCity))
+
+                Button { activeTool = 13 } label: {
+                    Text("\(weather.icon)  \(weather.desc)  \(weather.formatTemp(weather.tempC))")
+                        .font(engine.appFont(size: 16))
+                        .foregroundColor(engine.colorFromHex(engine.hexDate))
+                        .padding(.horizontal, 14).padding(.vertical, 5)
+                        .background(engine.boxFillColor(isDark: isDark))
+                        .cornerRadius(12)
+                }
 
                 Text(engine.hijriDateString())
                     .font(engine.appFont(size: 18))
@@ -99,6 +110,8 @@ struct ContentView: View {
             .padding()
         }
         .environment(\.layoutDirection, engine.appLang == 0 ? .rightToLeft : .leftToRight)
+        .task { let c = engine.cities[engine.cityIdx]; await weather.load(lat: c.lat, lng: c.lng) }
+        .onChange(of: engine.cityIdx) { _ in Task { let c = engine.cities[engine.cityIdx]; await weather.load(lat: c.lat, lng: c.lng) } }
         .onReceive(timer) { now = $0 }
         .sheet(isPresented: $showSettings) { SettingsView(engine: engine) }
         .overlay {
@@ -290,9 +303,8 @@ struct SettingsView: View {
                 ScrollView {
                     VStack(spacing: 14) {
                         sectionBox(engine.tr("0. لغة التطبيق", "0. Langue", "0. Language", "0. Lingua")) {
-                            HStack {
+                            VStack(alignment: engine.appLang == 0 ? .trailing : .leading, spacing: 6) {
                                 Text(engine.tr("اللغة", "Langue", "Language", "Lingua"))
-                                Spacer()
                                 Picker("", selection: $engine.appLang) {
                                     Text("🇲🇦 العربية").tag(0); Text("🇫🇷 Français").tag(1); Text("🇬🇧 English").tag(2); Text("🇮🇹 Italiano").tag(3)
                                 }
@@ -304,9 +316,8 @@ struct SettingsView: View {
                         }
 
                         sectionBox(engine.tr("1. الدولة والمدينة", "1. Pays et Ville", "1. Country & City", "1. Paese e Città")) {
-                            HStack {
+                            VStack(alignment: engine.appLang == 0 ? .trailing : .leading, spacing: 6) {
                                 Text(engine.tr("الدولة", "Pays", "Country", "Paese"))
-                                Spacer()
                                 Picker("", selection: $selectedCountry) {
                                     ForEach(countries, id: \.self) { cName in Text("\(engine.flagForCountry(cName))  \(cName)").tag(cName) }
                                 }
@@ -318,9 +329,8 @@ struct SettingsView: View {
                                     if let first = engine.cities.first(where: { (engine.appLang == 0 ? $0.countryAr : $0.countryEn) == newC }) { engine.cityIdx = first.id }
                                 }
                             }
-                            HStack {
+                            VStack(alignment: engine.appLang == 0 ? .trailing : .leading, spacing: 6) {
                                 Text(engine.tr("المدينة", "Ville", "City", "Città"))
-                                Spacer()
                                 Picker("", selection: $engine.cityIdx) {
                                     ForEach(engine.cities.filter { (engine.appLang == 0 ? $0.countryAr : $0.countryEn) == selectedCountry }) { c in
                                         Text(engine.appLang == 0 ? c.ar : c.en).tag(c.id)
@@ -330,16 +340,14 @@ struct SettingsView: View {
                         }
 
                         sectionBox(engine.tr("2. الحساب والتوقيت", "2. Calcul et Heure d'été", "2. Method & DST", "2. Metodo e Ora legale")) {
-                            HStack {
+                            VStack(alignment: engine.appLang == 0 ? .trailing : .leading, spacing: 6) {
                                 Text(engine.tr("الطريقة", "Méthode", "Method", "Metodo"))
-                                Spacer()
                                 Picker("", selection: $engine.methodIdx) {
                                     ForEach(engine.methods) { Text(engine.appLang == 0 ? $0.ar : $0.en).tag($0.id) }
                                 }
                             }
-                            HStack {
+                            VStack(alignment: engine.appLang == 0 ? .trailing : .leading, spacing: 6) {
                                 Text(engine.tr("التوقيت الصيفي", "Heure d'été", "DST", "Ora legale"))
-                                Spacer()
                                 Picker("", selection: $engine.dstMode) {
                                     Text("-4h").tag(-4); Text("-3h").tag(-3); Text("-2h").tag(-2); Text("-1h").tag(-1); Text("Auto (0)").tag(0); Text("+1h").tag(1); Text("+2h").tag(2); Text("+3h").tag(3); Text("+4h").tag(4)
                                 }
@@ -347,9 +355,8 @@ struct SettingsView: View {
                         }
 
                         sectionBox(engine.tr("3. أصوات الأذان", "3. Sons de l'Athan", "3. Athan Sounds", "3. Suoni Athan")) {
-                            HStack {
+                            VStack(alignment: engine.appLang == 0 ? .trailing : .leading, spacing: 6) {
                                 Text(engine.tr("العادي", "Normal", "Normal", "Normale"))
-                                Spacer()
                                 Picker("", selection: $engine.soundNormal) {
                                     Text(engine.tr("أذان مكة (الحرم)", "Athan Makkah", "Athan Makkah", "Athan Makkah")).tag(0)
                                     Text(engine.tr("أذان المدينة النبوية", "Athan Madinah", "Athan Madinah", "Athan Madinah")).tag(1)
@@ -358,9 +365,8 @@ struct SettingsView: View {
                                 }
                             }
                             Button(engine.tr("اختيار ملف MP3 (العادي)", "Choisir MP3 (Normal)", "Pick MP3 (Normal)", "Scegli MP3")) { pickingAudioForFajr = false; showFileImporter = true }
-                            HStack {
+                            VStack(alignment: engine.appLang == 0 ? .trailing : .leading, spacing: 6) {
                                 Text(engine.tr("الفجر", "Fajr", "Fajr", "Fajr"))
-                                Spacer()
                                 Picker("", selection: $engine.soundFajr) {
                                     Text(engine.tr("أذان مكة (الحرم)", "Athan Makkah", "Athan Makkah", "Athan Makkah")).tag(0)
                                     Text(engine.tr("أذان المدينة النبوية", "Athan Madinah", "Athan Madinah", "Athan Madinah")).tag(1)
@@ -381,9 +387,8 @@ struct SettingsView: View {
                         }
 
                         sectionBox(engine.tr("5. المظهر والخط والألوان", "5. Thème, Police et Couleurs", "5. Theme, Font & Colors", "5. Tema, Carattere e Colori")) {
-                            HStack {
+                            VStack(alignment: engine.appLang == 0 ? .trailing : .leading, spacing: 6) {
                                 Text(engine.tr("المظهر", "Thème", "Theme", "Tema"))
-                                Spacer()
                                 Picker("", selection: $engine.themeIdx) {
                                     Text("Hassan II + Bleu").tag(0); Text("Bleu ciel").tag(1); Text("Vert").tag(2); Text("Sombre").tag(3); Text("Photo").tag(4)
                                 }
@@ -392,9 +397,8 @@ struct SettingsView: View {
                                 .onChange(of: selectedPhoto) { item in
                                     Task { if let data = try? await item?.loadTransferable(type: Data.self) { engine.customBgData = data; engine.themeIdx = 4 } }
                                 }
-                            HStack {
+                            VStack(alignment: engine.appLang == 0 ? .trailing : .leading, spacing: 6) {
                                 Text(engine.tr("نوع الخط", "Police", "Font", "Carattere"))
-                                Spacer()
                                 Picker("", selection: $engine.fontIdx) {
                                     ForEach(0..<engine.fontsList.count, id: \.self) { idx in Text(engine.fontsList[idx]).tag(idx) }
                                 }
@@ -415,7 +419,16 @@ struct SettingsView: View {
                             }
                             ColorPicker(engine.tr("لون العناوين", "Couleur des titres", "Titles Color", "Colore titoli"),
                                         selection: Binding(get: { engine.colorFromHex(engine.hexTitles) }, set: { engine.hexTitles = engine.hexFromColor($0) }), supportsOpacity: false)
-                            Toggle(engine.tr("إظهار اسم المدينة في الويدجت", "Afficher le nom de la ville dans le Widget", "Show city name in Widget", "Mostra città nel Widget"), isOn: $engine.widgetShowCity)
+                            Button { engine.widgetShowCity.toggle() } label: {
+                                HStack {
+                                    Text(engine.tr("إظهار اسم المدينة في الويدجت", "Afficher le nom de la ville dans le Widget", "Show city name in Widget", "Mostra città nel Widget"))
+                                        .foregroundColor(.primary)
+                                    Spacer()
+                                    Image(systemName: engine.widgetShowCity ? "checkmark.circle.fill" : "circle")
+                                        .font(.title2)
+                                        .foregroundColor(engine.widgetShowCity ? .teal : .gray)
+                                }
+                            }
                             Slider(value: $engine.volume, in: 0...1) { Text("Volume") }
                         }
 
