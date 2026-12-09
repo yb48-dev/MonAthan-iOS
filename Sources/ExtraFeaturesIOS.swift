@@ -129,8 +129,7 @@ class WeatherService: ObservableObject {
     }
 
     func load(lat: Double, lng: Double) async {
-        let host = "https://open-meteo.com"
-        let urlStr = "https://\(host)/v1/forecast?latitude=\(lat)&longitude=\(lng)&current_weather=true&hourly=temperature_2m,weathercode&daily=weathercode,temperature_2m_max,temperature_2m_min&timezone=auto"
+        let urlStr = "https://open-meteo.com?latitude=\(lat)&longitude=\(lng)&current_weather=true&hourly=temperature_2m,weathercode&daily=weathercode,temperature_2m_max,temperature_2m_min&timezone=auto"
         guard let u = URL(string: urlStr), let (d, _) = try? await URLSession.shared.data(from: u),
               let obj = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { return }
         await MainActor.run {
@@ -173,72 +172,94 @@ struct LocalWeatherView: View {
 
     var body: some View {
         let cityName = engine.appLang == 0 ? city.ar : city.en
-        NavigationView {
-            VStack(spacing: 12) {
-                Text(engine.tr("الطقس في \(cityName) الآن", "Le temps à \(cityName) maintenant", "Weather in \(cityName) now", "Meteo a \(cityName) ora"))
-                    .font(engine.appFont(size: 19)).multilineTextAlignment(.center)
+        let isDark = engine.themeIdx == 3 || engine.themeIdx == 4
+        VStack(spacing: 14) {
+            Text(engine.tr("الطقس في \(cityName) الآن", "Le temps à \(cityName) maintenant", "Weather in \(cityName) now", "Meteo a \(cityName) ora"))
+                .font(engine.appFont(size: 20))
+                .foregroundColor(engine.colorFromHex(engine.hexTitles))
+                .frame(maxWidth: .infinity, alignment: .center)
+                .padding(.vertical, 8)
+                .background(engine.boxFillColor(isDark: isDark))
+                .cornerRadius(12)
 
-                Text(ws.icon).font(.system(size: 64))
+            Text(ws.icon)
+                .font(.system(size: 72))
 
-                Text("\(ws.desc)  \(ws.formatTemp(ws.tempC))")
-                    .font(engine.appFont(size: 22)).foregroundColor(.teal)
+            Text("\(ws.desc)  \(ws.formatTemp(ws.tempC))")
+                .font(engine.appFont(size: 23))
+                .foregroundColor(.teal)
 
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 10) {
-                        ForEach(Array(ws.hourly.enumerated()), id: \.offset) { _, h in
-                            VStack(spacing: 4) {
-                                Text(h.0).font(.caption2)
-                                Text(h.1).font(.title3)
-                                Text(ws.formatTemp(h.2)).font(.caption.bold())
-                            }.padding(8).background(.ultraThinMaterial).cornerRadius(10)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 10) {
+                    ForEach(Array(ws.hourly.enumerated()), id: \.offset) { _, h in
+                        VStack(spacing: 4) {
+                            Text(h.0).font(.caption2)
+                            Text(h.1).font(.title3)
+                            Text(ws.formatTemp(h.2)).font(.caption.bold())
                         }
+                        .padding(8)
+                        .background(engine.boxFillColor(isDark: isDark))
+                        .cornerRadius(10)
                     }
                 }
-
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(Array(ws.daily.enumerated()), id: \.offset) { _, d in
-                            Text("\(d.0) \(d.1) \(ws.formatTemp(d.2))/\(ws.formatTemp(d.3))")
-                                .font(.caption.bold()).padding(.horizontal, 10).padding(.vertical, 6)
-                                .background(.ultraThinMaterial).cornerRadius(8)
-                        }
-                    }
-                }
-
-                HStack(spacing: 8) {
-                    Button(ws.isFahrenheit ? "°F → °C" : "°C → °F") { ws.isFahrenheit.toggle() }
-                        .font(.caption.bold()).padding(10).frame(maxWidth: .infinity).background(.ultraThinMaterial).cornerRadius(10)
-
-                    Button("📍 GPS") {
-                        gps.refresh()
-                        if let loc = gps.location, let near = engine.cities.min(by: {
-                            loc.distance(from: CLLocation(latitude: $0.lat, longitude: $0.lng)) <
-                            loc.distance(from: CLLocation(latitude: $1.lat, longitude: $1.lng))
-                        }) {
-                            engine.cityIdx = near.id
-                            Task { await ws.load(lat: near.lat, lng: near.lng) }
-                        }
-                    }.font(.caption.bold()).padding(10).frame(maxWidth: .infinity).background(.ultraThinMaterial).cornerRadius(10)
-
-                    Button("🌍 \(engine.tr("المدينة", "Pays & Ville", "Country/City", "Città"))") { showCityPicker.toggle() }
-                        .font(.caption.bold()).padding(10).frame(maxWidth: .infinity).background(.ultraThinMaterial).cornerRadius(10)
-                }
-
-                if showCityPicker {
-                    Picker("", selection: $engine.cityIdx) {
-                        ForEach(engine.cities) { c in Text("\(engine.flagForCountry(c.countryEn)) \(engine.appLang == 0 ? c.ar : c.en)").tag(c.id) }
-                    }.pickerStyle(.menu)
-                    .onChange(of: engine.cityIdx) { _ in Task { await ws.load(lat: city.lat, lng: city.lng) } }
-                }
-
-                Spacer()
-                Button(engine.tr("إغلاق", "Fermer", "Close", "Chiudi")) { dismiss() }
-                    .font(engine.appFont(size: 17)).foregroundColor(.white)
-                    .frame(maxWidth: .infinity).padding(.vertical, 12).background(Color.teal).cornerRadius(12)
             }
-            .padding()
-            .navigationBarHidden(true)
-            .task { await ws.load(lat: city.lat, lng: city.lng) }
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 10) {
+                    ForEach(Array(ws.daily.enumerated()), id: \.offset) { _, d in
+                        Text("\(d.0) \(d.1) \(ws.formatTemp(d.2))/\(ws.formatTemp(d.3))")
+                            .font(.caption.bold())
+                            .padding(.horizontal, 10).padding(.vertical, 7)
+                            .background(engine.boxFillColor(isDark: isDark))
+                            .cornerRadius(10)
+                    }
+                }
+            }
+
+            HStack(spacing: 8) {
+                Button(ws.isFahrenheit ? "°F → °C" : "°C → °F") { ws.isFahrenheit.toggle() }
+                    .font(engine.appFont(size: 14)).padding(.vertical, 10).frame(maxWidth: .infinity)
+                    .background(engine.boxFillColor(isDark: isDark)).cornerRadius(10)
+
+                Button("📍 GPS") {
+                    gps.refresh()
+                    if let loc = gps.location, let near = engine.cities.min(by: {
+                        loc.distance(from: CLLocation(latitude: $0.lat, longitude: $0.lng)) <
+                        loc.distance(from: CLLocation(latitude: $1.lat, longitude: $1.lng))
+                    }) {
+                        engine.cityIdx = near.id
+                        Task { await ws.load(lat: near.lat, lng: near.lng) }
+                    }
+                }
+                .font(engine.appFont(size: 14)).padding(.vertical, 10).frame(maxWidth: .infinity)
+                .background(engine.boxFillColor(isDark: isDark)).cornerRadius(10)
+
+                Button("🌍 \(engine.tr("البلد والمدينة", "Pays et Ville", "Country & City", "Paese e Città"))") { showCityPicker.toggle() }
+                    .font(engine.appFont(size: 14)).padding(.vertical, 10).frame(maxWidth: .infinity)
+                    .background(engine.boxFillColor(isDark: isDark)).cornerRadius(10)
+            }
+
+            if showCityPicker {
+                Picker("", selection: $engine.cityIdx) {
+                    ForEach(engine.cities) { c in
+                        Text("\(engine.flagForCountry(c.countryEn))  \(engine.appLang == 0 ? c.ar : c.en)").tag(c.id)
+                    }
+                }
+                .labelsHidden()
+                .pickerStyle(.menu)
+                .frame(maxWidth: .infinity)
+                .padding(8)
+                .background(engine.boxFillColor(isDark: isDark))
+                .cornerRadius(10)
+                .onChange(of: engine.cityIdx) { _ in Task { await ws.load(lat: city.lat, lng: city.lng) } }
+            }
+
+            Spacer()
+            Button(engine.tr("إغلاق", "Fermer", "Close", "Chiudi")) { dismiss() }
+                .font(engine.appFont(size: 17)).foregroundColor(.white)
+                .frame(maxWidth: .infinity).padding(.vertical, 12).background(Color.teal).cornerRadius(12)
         }
+        .padding()
+        .task { await ws.load(lat: city.lat, lng: city.lng) }
     }
 }

@@ -271,6 +271,25 @@ struct SettingsView: View {
         return list
     }
 
+
+    @ViewBuilder
+    func settingPickerRow<Content: View>(_ label: String, @ViewBuilder picker: () -> Content) -> some View {
+        let isAr = (engine.appLang == 0)
+        VStack(alignment: isAr ? .trailing : .leading, spacing: 6) {
+            Text(label)
+                .font(engine.appFont(size: 16))
+                .foregroundColor(engine.colorFromHex(engine.hexTitles))
+                .frame(maxWidth: .infinity, alignment: isAr ? .trailing : .leading)
+            picker()
+                .labelsHidden()
+                .pickerStyle(.menu)
+                .frame(maxWidth: .infinity, alignment: isAr ? .trailing : .leading)
+                .padding(.horizontal, 12).padding(.vertical, 8)
+                .background(Color.white.opacity(0.22))
+                .cornerRadius(10)
+        }
+    }
+
     func sectionBox<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         let isDark = engine.themeIdx == 3 || engine.themeIdx == 4
         return VStack(alignment: engine.appLang == 0 ? .trailing : .leading, spacing: 8) {
@@ -303,8 +322,7 @@ struct SettingsView: View {
                 ScrollView {
                     VStack(spacing: 14) {
                         sectionBox(engine.tr("0. لغة التطبيق", "0. Langue", "0. Language", "0. Lingua")) {
-                            VStack(alignment: engine.appLang == 0 ? .trailing : .leading, spacing: 6) {
-                                Text(engine.tr("اللغة", "Langue", "Language", "Lingua"))
+                            settingPickerRow(engine.tr("اللغة", "Langue", "Language", "Lingua")) {
                                 Picker("", selection: $engine.appLang) {
                                     Text("🇲🇦 العربية").tag(0); Text("🇫🇷 Français").tag(1); Text("🇬🇧 English").tag(2); Text("🇮🇹 Italiano").tag(3)
                                 }
@@ -316,8 +334,7 @@ struct SettingsView: View {
                         }
 
                         sectionBox(engine.tr("1. الدولة والمدينة", "1. Pays et Ville", "1. Country & City", "1. Paese e Città")) {
-                            VStack(alignment: engine.appLang == 0 ? .trailing : .leading, spacing: 6) {
-                                Text(engine.tr("الدولة", "Pays", "Country", "Paese"))
+                            settingPickerRow(engine.tr("الدولة", "Pays", "Country", "Paese")) {
                                 Picker("", selection: $selectedCountry) {
                                     ForEach(countries, id: \.self) { cName in Text("\(engine.flagForCountry(cName))  \(cName)").tag(cName) }
                                 }
@@ -329,8 +346,7 @@ struct SettingsView: View {
                                     if let first = engine.cities.first(where: { (engine.appLang == 0 ? $0.countryAr : $0.countryEn) == newC }) { engine.cityIdx = first.id }
                                 }
                             }
-                            VStack(alignment: engine.appLang == 0 ? .trailing : .leading, spacing: 6) {
-                                Text(engine.tr("المدينة", "Ville", "City", "Città"))
+                            settingPickerRow(engine.tr("المدينة", "Ville", "City", "Città")) {
                                 Picker("", selection: $engine.cityIdx) {
                                     ForEach(engine.cities.filter { (engine.appLang == 0 ? $0.countryAr : $0.countryEn) == selectedCountry }) { c in
                                         Text(engine.appLang == 0 ? c.ar : c.en).tag(c.id)
@@ -340,14 +356,12 @@ struct SettingsView: View {
                         }
 
                         sectionBox(engine.tr("2. الحساب والتوقيت", "2. Calcul et Heure d'été", "2. Method & DST", "2. Metodo e Ora legale")) {
-                            VStack(alignment: engine.appLang == 0 ? .trailing : .leading, spacing: 6) {
-                                Text(engine.tr("الطريقة", "Méthode", "Method", "Metodo"))
+                            settingPickerRow(engine.tr("الطريقة", "Méthode", "Method", "Metodo")) {
                                 Picker("", selection: $engine.methodIdx) {
                                     ForEach(engine.methods) { Text(engine.appLang == 0 ? $0.ar : $0.en).tag($0.id) }
                                 }
                             }
-                            VStack(alignment: engine.appLang == 0 ? .trailing : .leading, spacing: 6) {
-                                Text(engine.tr("التوقيت الصيفي", "Heure d'été", "DST", "Ora legale"))
+                            settingPickerRow(engine.tr("التوقيت الصيفي", "Heure d'été", "DST", "Ora legale")) {
                                 Picker("", selection: $engine.dstMode) {
                                     Text("-4h").tag(-4); Text("-3h").tag(-3); Text("-2h").tag(-2); Text("-1h").tag(-1); Text("Auto (0)").tag(0); Text("+1h").tag(1); Text("+2h").tag(2); Text("+3h").tag(3); Text("+4h").tag(4)
                                 }
@@ -355,8 +369,7 @@ struct SettingsView: View {
                         }
 
                         sectionBox(engine.tr("3. أصوات الأذان", "3. Sons de l'Athan", "3. Athan Sounds", "3. Suoni Athan")) {
-                            VStack(alignment: engine.appLang == 0 ? .trailing : .leading, spacing: 6) {
-                                Text(engine.tr("العادي", "Normal", "Normal", "Normale"))
+                            settingPickerRow(engine.tr("العادي", "Normal", "Normal", "Normale")) {
                                 Picker("", selection: $engine.soundNormal) {
                                     Text(engine.tr("أذان مكة (الحرم)", "Athan Makkah", "Athan Makkah", "Athan Makkah")).tag(0)
                                     Text(engine.tr("أذان المدينة النبوية", "Athan Madinah", "Athan Madinah", "Athan Madinah")).tag(1)
@@ -365,8 +378,7 @@ struct SettingsView: View {
                                 }
                             }
                             Button(engine.tr("اختيار ملف MP3 (العادي)", "Choisir MP3 (Normal)", "Pick MP3 (Normal)", "Scegli MP3")) { pickingAudioForFajr = false; showFileImporter = true }
-                            VStack(alignment: engine.appLang == 0 ? .trailing : .leading, spacing: 6) {
-                                Text(engine.tr("الفجر", "Fajr", "Fajr", "Fajr"))
+                            settingPickerRow(engine.tr("الفجر", "Fajr", "Fajr", "Fajr")) {
                                 Picker("", selection: $engine.soundFajr) {
                                     Text(engine.tr("أذان مكة (الحرم)", "Athan Makkah", "Athan Makkah", "Athan Makkah")).tag(0)
                                     Text(engine.tr("أذان المدينة النبوية", "Athan Madinah", "Athan Madinah", "Athan Madinah")).tag(1)
@@ -387,8 +399,7 @@ struct SettingsView: View {
                         }
 
                         sectionBox(engine.tr("5. المظهر والخط والألوان", "5. Thème, Police et Couleurs", "5. Theme, Font & Colors", "5. Tema, Carattere e Colori")) {
-                            VStack(alignment: engine.appLang == 0 ? .trailing : .leading, spacing: 6) {
-                                Text(engine.tr("المظهر", "Thème", "Theme", "Tema"))
+                            settingPickerRow(engine.tr("المظهر", "Thème", "Theme", "Tema")) {
                                 Picker("", selection: $engine.themeIdx) {
                                     Text("Hassan II + Bleu").tag(0); Text("Bleu ciel").tag(1); Text("Vert").tag(2); Text("Sombre").tag(3); Text("Photo").tag(4)
                                 }
@@ -397,8 +408,7 @@ struct SettingsView: View {
                                 .onChange(of: selectedPhoto) { item in
                                     Task { if let data = try? await item?.loadTransferable(type: Data.self) { engine.customBgData = data; engine.themeIdx = 4 } }
                                 }
-                            VStack(alignment: engine.appLang == 0 ? .trailing : .leading, spacing: 6) {
-                                Text(engine.tr("نوع الخط", "Police", "Font", "Carattere"))
+                            settingPickerRow(engine.tr("نوع الخط", "Police", "Font", "Carattere")) {
                                 Picker("", selection: $engine.fontIdx) {
                                     ForEach(0..<engine.fontsList.count, id: \.self) { idx in Text(engine.fontsList[idx]).tag(idx) }
                                 }
