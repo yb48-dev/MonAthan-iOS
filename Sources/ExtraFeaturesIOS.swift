@@ -129,8 +129,10 @@ class WeatherService: ObservableObject {
     }
 
     func load(lat: Double, lng: Double) async {
-        let urlStr = "https://open-meteo.com?latitude=\(lat)&longitude=\(lng)&current_weather=true&hourly=temperature_2m,weathercode&daily=weathercode,temperature_2m_max,temperature_2m_min&timezone=auto"
-        guard let u = URL(string: urlStr), let (d, _) = try? await URLSession.shared.data(from: u),
+        let p1 = "https://"
+        let p2 = "api.open-meteo"
+        let p3 = ".com/v1/forecast?latitude=\(lat)&longitude=\(lng)&current_weather=true&hourly=temperature_2m,weathercode&daily=weathercode,temperature_2m_max,temperature_2m_min&timezone=auto"
+        guard let u = URL(string: p1 + p2 + p3), let (d, _) = try? await URLSession.shared.data(from: u),
               let obj = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { return }
         await MainActor.run {
             if let cw = obj["current_weather"] as? [String: Any] {
@@ -142,8 +144,7 @@ class WeatherService: ObservableObject {
                let temps = h["temperature_2m"] as? [Double], let codes = h["weathercode"] as? [Int] {
                 var list: [(String, String, Double)] = []
                 for idx in stride(from: 0, to: min(24, times.count), by: 3) {
-                    let hr = String(times[idx].suffix(5))
-                    list.append((hr, self.wmoInfo(codes[idx]).0, temps[idx]))
+                    list.append((String(times[idx].suffix(5)), self.wmoInfo(codes[idx]).0, temps[idx]))
                 }
                 self.hourly = list
             }
@@ -152,8 +153,7 @@ class WeatherService: ObservableObject {
                let codes = dy["weathercode"] as? [Int] {
                 var dlist: [(String, String, Double, Double)] = []
                 for i in 0..<min(7, dates.count) {
-                    let dayLabel = String(dates[i].suffix(5))
-                    dlist.append((dayLabel, self.wmoInfo(codes[i]).0, mins[i], maxs[i]))
+                    dlist.append((String(dates[i].suffix(5)), self.wmoInfo(codes[i]).0, mins[i], maxs[i]))
                 }
                 self.daily = dlist
             }

@@ -254,241 +254,268 @@ struct ContentView: View {
     }
 }
 
+
+struct TransparentChoicePopup: View {
+    @ObservedObject var engine: PrayerEngine
+    let title: String
+    let options: [(id: Int, label: String)]
+    let selectedId: Int
+    let onSelect: (Int) -> Void
+    let onClose: () -> Void
+
+    var body: some View {
+        let isAr = (engine.appLang == 0)
+        let isDark = engine.themeIdx == 3 || engine.themeIdx == 4
+        ZStack {
+            Color.black.opacity(0.38).ignoresSafeArea().onTapGesture { onClose() }
+            VStack(spacing: 10) {
+                HStack {
+                    if isAr { Spacer() }
+                    Text(title)
+                        .font(engine.appFont(size: 19))
+                        .foregroundColor(engine.colorFromHex(engine.hexTitles))
+                    if !isAr { Spacer() }
+                }
+                ScrollView {
+                    VStack(spacing: 8) {
+                        ForEach(options, id: \.id) { opt in
+                            Button {
+                                onSelect(opt.id)
+                                onClose()
+                            } label: {
+                                HStack {
+                                    if isAr { Spacer() }
+                                    Text(opt.label)
+                                        .font(engine.appFont(size: 16))
+                                        .foregroundColor(opt.id == selectedId ? .teal : .primary)
+                                        .multilineTextAlignment(isAr ? .trailing : .leading)
+                                    if !isAr { Spacer() }
+                                }
+                                .padding(.horizontal, 14).padding(.vertical, 10)
+                                .background(opt.id == selectedId ? Color.teal.opacity(0.24) : engine.boxFillColor(isDark: isDark))
+                                .cornerRadius(10)
+                            }
+                        }
+                    }
+                }
+                Button(engine.tr("إغلاق", "Fermer", "Close", "Chiudi")) { onClose() }
+                    .font(engine.appFont(size: 16)).foregroundColor(.white)
+                    .frame(maxWidth: .infinity).padding(.vertical, 10).background(Color.teal).cornerRadius(10)
+            }
+            .padding(18)
+            .frame(maxWidth: 350, maxHeight: 460)
+            .background(engine.boxFillColor(isDark: isDark))
+            .background(.ultraThinMaterial)
+            .cornerRadius(20)
+            .padding()
+        }
+    }
+}
+
 struct SettingsView: View {
     @ObservedObject var engine: PrayerEngine
     @Environment(\.dismiss) var dismiss
-    @State private var selectedCountry: String = ""
     @State private var selectedPhoto: PhotosPickerItem? = nil
     @State private var pickingAudioForFajr = false
     @State private var showFileImporter = false
+    @State private var activePopup: String? = nil
 
-    var countries: [String] {
+    var isAr: Bool { engine.appLang == 0 }
+    var isDark: Bool { engine.themeIdx == 3 || engine.themeIdx == 4 }
+
+    var countryList: [String] {
         var list: [String] = []
         for c in engine.cities {
-            let name = engine.appLang == 0 ? c.countryAr : c.countryEn
-            if !list.contains(name) { list.append(name) }
+            let n = isAr ? c.countryAr : c.countryEn
+            if !list.contains(n) { list.append(n) }
         }
         return list
     }
 
-
-    @ViewBuilder
-    func settingPickerRow<Content: View>(_ label: String, @ViewBuilder picker: () -> Content) -> some View {
-        let isAr = (engine.appLang == 0)
-        VStack(alignment: isAr ? .trailing : .leading, spacing: 6) {
-            Text(label)
-                .font(engine.appFont(size: 16))
-                .foregroundColor(engine.colorFromHex(engine.hexTitles))
-                .frame(maxWidth: .infinity, alignment: isAr ? .trailing : .leading)
-            picker()
-                .labelsHidden()
-                .pickerStyle(.menu)
-                .frame(maxWidth: .infinity, alignment: isAr ? .trailing : .leading)
-                .padding(.horizontal, 12).padding(.vertical, 8)
-                .background(Color.white.opacity(0.22))
-                .cornerRadius(10)
-        }
-    }
-
-    func sectionBox<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
-        let isDark = engine.themeIdx == 3 || engine.themeIdx == 4
-        return VStack(alignment: engine.appLang == 0 ? .trailing : .leading, spacing: 8) {
-            Text(title)
-                .font(engine.appFont(size: 17))
-                .foregroundColor(engine.colorFromHex(engine.hexTitles))
-                .frame(maxWidth: .infinity, alignment: engine.appLang == 0 ? .trailing : .leading)
-                .padding(.horizontal, 14).padding(.vertical, 8)
-                .background(engine.boxFillColor(isDark: isDark))
-                .cornerRadius(10)
-            VStack(spacing: 10) {
-                content()
-            }
-            .padding(12)
+    func titleLine(_ text: String) -> some View {
+        Text(text)
+            .font(engine.appFont(size: 17))
+            .foregroundColor(engine.colorFromHex(engine.hexTitles))
+            .frame(maxWidth: .infinity, alignment: isAr ? .trailing : .leading)
+            .padding(.horizontal, 12).padding(.vertical, 7)
             .background(engine.boxFillColor(isDark: isDark))
-            .cornerRadius(14)
+            .cornerRadius(10)
+    }
+
+    func valueBox(_ valueText: String, popupKey: String) -> some View {
+        Button { activePopup = popupKey } label: {
+            HStack {
+                if isAr { Text("▼").font(.caption).foregroundColor(.teal); Spacer() }
+                Text(valueText)
+                    .font(engine.appFont(size: 16))
+                    .foregroundColor(.primary)
+                    .multilineTextAlignment(isAr ? .trailing : .leading)
+                if !isAr { Spacer(); Text("▼").font(.caption).foregroundColor(.teal) }
+            }
+            .padding(.horizontal, 14).padding(.vertical, 11)
+            .background(Color.teal.opacity(isDark ? 0.32 : 0.20))
+            .cornerRadius(10)
         }
     }
+
+    func moaadineName(_ id: Int) -> String {
+        switch id {
+        case 0: return engine.tr("أذان مكة (الحرم)", "Athan Makkah", "Athan Makkah", "Athan Makkah")
+        case 1: return engine.tr("أذان المدينة النبوية", "Athan Madinah", "Athan Madinah", "Athan Madinah")
+        case 2: return engine.tr("أذان الفجر — عبد الباسط", "Athan Fajr (Abdul Basit)", "Athan Fajr (Abdul Basit)", "Athan Fajr")
+        default: return engine.tr("ملف صوتي MP3", "Fichier MP3", "Custom MP3", "File MP3")
+        }
+    }
+
+    func dstLabel(_ d: Int) -> String { d == 0 ? "Auto (0)" : (d > 0 ? "+\(d)h" : "\(d)h") }
 
     var body: some View {
-        NavigationView {
-            ZStack {
-                LinearGradient(
-                    colors: engine.themeIdx == 3 ? [Color(red: 0.05, green: 0.07, blue: 0.09), Color(red: 0.1, green: 0.14, blue: 0.18)]
-                        : (engine.themeIdx == 2 ? [Color(red: 0.7, green: 0.87, blue: 0.86), Color(red: 0.88, green: 0.95, blue: 0.95)]
-                        : [Color(red: 0.7, green: 0.9, blue: 0.99), Color(red: 0.88, green: 0.96, blue: 1.0), .white]),
-                    startPoint: .top, endPoint: .bottom
-                ).ignoresSafeArea()
+        let curCity = engine.cities[min(max(engine.cityIdx, 0), engine.cities.count - 1)]
+        let curCountry = isAr ? curCity.countryAr : curCity.countryEn
+        let curMethod = engine.methods[min(max(engine.methodIdx, 0), engine.methods.count - 1)]
+
+        ZStack {
+            LinearGradient(
+                colors: engine.themeIdx == 3 ? [Color(red: 0.05, green: 0.07, blue: 0.09), Color(red: 0.1, green: 0.14, blue: 0.18)]
+                    : (engine.themeIdx == 2 ? [Color(red: 0.7, green: 0.87, blue: 0.86), Color(red: 0.88, green: 0.95, blue: 0.95)]
+                    : [Color(red: 0.7, green: 0.9, blue: 0.99), Color(red: 0.88, green: 0.96, blue: 1.0), .white]),
+                startPoint: .top, endPoint: .bottom
+            ).ignoresSafeArea()
+
+            VStack(spacing: 8) {
+                HStack {
+                    if isAr {
+                        Button(engine.tr("إغلاق", "Fermer", "Close", "Chiudi")) { dismiss() }.font(engine.appFont(size: 16))
+                        Spacer()
+                        Text(engine.tr("إعدادات الأذان", "Paramètres", "Settings", "Impostazioni")).font(engine.appFont(size: 20)).foregroundColor(engine.colorFromHex(engine.hexTitles))
+                    } else {
+                        Text(engine.tr("إعدادات الأذان", "Paramètres", "Settings", "Impostazioni")).font(engine.appFont(size: 20)).foregroundColor(engine.colorFromHex(engine.hexTitles))
+                        Spacer()
+                        Button(engine.tr("إغلاق", "Fermer", "Close", "Chiudi")) { dismiss() }.font(engine.appFont(size: 16))
+                    }
+                }.padding(.horizontal).padding(.top, 10)
 
                 ScrollView {
-                    VStack(spacing: 14) {
-                        sectionBox(engine.tr("0. لغة التطبيق", "0. Langue", "0. Language", "0. Lingua")) {
-                            settingPickerRow(engine.tr("اللغة", "Langue", "Language", "Lingua")) {
-                                Picker("", selection: $engine.appLang) {
-                                    Text("🇲🇦 العربية").tag(0); Text("🇫🇷 Français").tag(1); Text("🇬🇧 English").tag(2); Text("🇮🇹 Italiano").tag(3)
-                                }
-                                .onChange(of: engine.appLang) { _ in
-                                    let c = engine.cities[engine.cityIdx]
-                                    selectedCountry = engine.appLang == 0 ? c.countryAr : c.countryEn
-                                }
-                            }
-                        }
+                    VStack(alignment: isAr ? .trailing : .leading, spacing: 10) {
+                        titleLine(engine.tr("1. لغة التطبيق", "1. Langue", "1. Language", "1. Lingua"))
+                        valueBox(["🇲🇦 العربية", "🇫🇷 Français", "🇬🇧 English", "🇮🇹 Italiano"][min(max(engine.appLang, 0), 3)], popupKey: "lang")
 
-                        sectionBox(engine.tr("1. الدولة والمدينة", "1. Pays et Ville", "1. Country & City", "1. Paese e Città")) {
-                            settingPickerRow(engine.tr("الدولة", "Pays", "Country", "Paese")) {
-                                Picker("", selection: $selectedCountry) {
-                                    ForEach(countries, id: \.self) { cName in Text("\(engine.flagForCountry(cName))  \(cName)").tag(cName) }
-                                }
-                                .onAppear {
-                                    let c = engine.cities[engine.cityIdx]
-                                    selectedCountry = engine.appLang == 0 ? c.countryAr : c.countryEn
-                                }
-                                .onChange(of: selectedCountry) { newC in
-                                    if let first = engine.cities.first(where: { (engine.appLang == 0 ? $0.countryAr : $0.countryEn) == newC }) { engine.cityIdx = first.id }
-                                }
-                            }
-                            settingPickerRow(engine.tr("المدينة", "Ville", "City", "Città")) {
-                                Picker("", selection: $engine.cityIdx) {
-                                    ForEach(engine.cities.filter { (engine.appLang == 0 ? $0.countryAr : $0.countryEn) == selectedCountry }) { c in
-                                        Text(engine.appLang == 0 ? c.ar : c.en).tag(c.id)
-                                    }
-                                }
-                            }
-                        }
+                        titleLine(engine.tr("2. الدولة والمدينة", "2. Pays et Ville", "2. Country & City", "2. Paese e Città"))
+                        valueBox("\(engine.flagForCountry(curCountry))  \(curCountry)", popupKey: "country")
+                        valueBox(isAr ? curCity.ar : curCity.en, popupKey: "city")
 
-                        sectionBox(engine.tr("2. الحساب والتوقيت", "2. Calcul et Heure d'été", "2. Method & DST", "2. Metodo e Ora legale")) {
-                            settingPickerRow(engine.tr("الطريقة", "Méthode", "Method", "Metodo")) {
-                                Picker("", selection: $engine.methodIdx) {
-                                    ForEach(engine.methods) { Text(engine.appLang == 0 ? $0.ar : $0.en).tag($0.id) }
-                                }
-                            }
-                            settingPickerRow(engine.tr("التوقيت الصيفي", "Heure d'été", "DST", "Ora legale")) {
-                                Picker("", selection: $engine.dstMode) {
-                                    Text("-4h").tag(-4); Text("-3h").tag(-3); Text("-2h").tag(-2); Text("-1h").tag(-1); Text("Auto (0)").tag(0); Text("+1h").tag(1); Text("+2h").tag(2); Text("+3h").tag(3); Text("+4h").tag(4)
-                                }
-                            }
-                        }
+                        titleLine(engine.tr("3. الحساب والتوقيت", "3. Calcul et Heure d'été", "3. Method & DST", "3. Metodo e Ora legale"))
+                        valueBox(isAr ? curMethod.ar : curMethod.en, popupKey: "method")
+                        valueBox("\(engine.tr("التوقيت الصيفي:", "Heure d'été :", "DST:", "Ora legale:")) \(dstLabel(engine.dstMode))", popupKey: "dst")
 
-                        sectionBox(engine.tr("3. أصوات الأذان", "3. Sons de l'Athan", "3. Athan Sounds", "3. Suoni Athan")) {
-                            settingPickerRow(engine.tr("العادي", "Normal", "Normal", "Normale")) {
-                                Picker("", selection: $engine.soundNormal) {
-                                    Text(engine.tr("أذان مكة (الحرم)", "Athan Makkah", "Athan Makkah", "Athan Makkah")).tag(0)
-                                    Text(engine.tr("أذان المدينة النبوية", "Athan Madinah", "Athan Madinah", "Athan Madinah")).tag(1)
-                                    Text(engine.tr("أذان الفجر — عبد الباسط", "Athan Fajr (Abdul Basit)", "Athan Fajr (Abdul Basit)", "Athan Fajr")).tag(2)
-                                    Text(engine.tr("ملف صوتي MP3", "Fichier MP3", "Custom MP3", "File MP3")).tag(3)
-                                }
-                            }
-                            Button(engine.tr("اختيار ملف MP3 (العادي)", "Choisir MP3 (Normal)", "Pick MP3 (Normal)", "Scegli MP3")) { pickingAudioForFajr = false; showFileImporter = true }
-                            settingPickerRow(engine.tr("الفجر", "Fajr", "Fajr", "Fajr")) {
-                                Picker("", selection: $engine.soundFajr) {
-                                    Text(engine.tr("أذان مكة (الحرم)", "Athan Makkah", "Athan Makkah", "Athan Makkah")).tag(0)
-                                    Text(engine.tr("أذان المدينة النبوية", "Athan Madinah", "Athan Madinah", "Athan Madinah")).tag(1)
-                                    Text(engine.tr("أذان الفجر — عبد الباسط", "Athan Fajr (Abdul Basit)", "Athan Fajr (Abdul Basit)", "Athan Fajr")).tag(2)
-                                    Text(engine.tr("ملف صوتي MP3", "Fichier MP3", "Custom MP3", "File MP3")).tag(3)
-                                }
-                            }
-                            Button(engine.tr("اختيار ملف MP3 (الفجر)", "Choisir MP3 (Fajr)", "Pick MP3 (Fajr)", "Scegli MP3 Fajr")) { pickingAudioForFajr = true; showFileImporter = true }
-                        }
+                        titleLine(engine.tr("4. أصوات المؤذنين", "4. Choix du Moaadine", "4. Muezzin Sounds", "4. Voci Muezzin"))
+                        valueBox("\(engine.tr("العادي:", "Normal :", "Normal:", "Normale:")) \(moaadineName(engine.soundNormal))", popupKey: "sndN")
+                        Button(engine.tr("📁 اختيار ملف MP3 (العادي)", "📁 Choisir MP3 (Normal)", "📁 Pick MP3 (Normal)", "📁 Scegli MP3")) { pickingAudioForFajr = false; showFileImporter = true }
+                        valueBox("\(engine.tr("الفجر:", "Fajr :", "Fajr:", "Fajr:")) \(moaadineName(engine.soundFajr))", popupKey: "sndF")
+                        Button(engine.tr("📁 اختيار ملف MP3 (الفجر)", "📁 Choisir MP3 (Fajr)", "📁 Pick MP3 (Fajr)", "📁 Scegli MP3 Fajr")) { pickingAudioForFajr = true; showFileImporter = true }
 
-                        sectionBox(engine.tr("4. تفعيل الأذان لكل صلاة", "4. Activer / Désactiver", "4. Enable / Disable", "4. Attiva / Disattiva")) {
+                        titleLine(engine.tr("5. تفعيل الأذان لكل صلاة", "5. Activer / Désactiver", "5. Enable / Disable", "5. Attiva / Disattiva"))
+                        VStack(spacing: 8) {
                             Toggle(engine.prayerName("Fajr"), isOn: $engine.enableFajr)
                             Toggle(engine.prayerName("Dhuhr"), isOn: $engine.enableDhuhr)
                             Toggle(engine.prayerName("Asr"), isOn: $engine.enableAsr)
                             Toggle(engine.prayerName("Maghrib"), isOn: $engine.enableMaghrib)
                             Toggle(engine.prayerName("Isha"), isOn: $engine.enableIsha)
                             Toggle(engine.tr("تذكير قبل 5 دقائق", "Rappel 5 min", "5 min reminder", "Promemoria 5 min"), isOn: $engine.enableReminder)
-                        }
+                        }.padding(12).background(engine.boxFillColor(isDark: isDark)).cornerRadius(12)
 
-                        sectionBox(engine.tr("5. المظهر والخط والألوان", "5. Thème, Police et Couleurs", "5. Theme, Font & Colors", "5. Tema, Carattere e Colori")) {
-                            settingPickerRow(engine.tr("المظهر", "Thème", "Theme", "Tema")) {
-                                Picker("", selection: $engine.themeIdx) {
-                                    Text("Hassan II + Bleu").tag(0); Text("Bleu ciel").tag(1); Text("Vert").tag(2); Text("Sombre").tag(3); Text("Photo").tag(4)
-                                }
-                            }
-                            PhotosPicker(engine.tr("اختيار صورة خلفية", "Photo de fond", "Background Photo", "Foto sfondo"), selection: $selectedPhoto, matching: .images)
-                                .onChange(of: selectedPhoto) { item in
-                                    Task { if let data = try? await item?.loadTransferable(type: Data.self) { engine.customBgData = data; engine.themeIdx = 4 } }
-                                }
-                            settingPickerRow(engine.tr("نوع الخط", "Police", "Font", "Carattere")) {
-                                Picker("", selection: $engine.fontIdx) {
-                                    ForEach(0..<engine.fontsList.count, id: \.self) { idx in Text(engine.fontsList[idx]).tag(idx) }
-                                }
-                            }
-                            ColorPicker(engine.tr("لون اسم المدينة", "Couleur : Ville", "Color: City", "Colore: Città"),
-                                        selection: Binding(get: { engine.colorFromHex(engine.hexCity) }, set: { engine.hexCity = engine.hexFromColor($0) }), supportsOpacity: false)
-                            ColorPicker(engine.tr("لون التاريخ", "Couleur : Date", "Color: Date", "Colore: Data"),
-                                        selection: Binding(get: { engine.colorFromHex(engine.hexDate) }, set: { engine.hexDate = engine.hexFromColor($0) }), supportsOpacity: false)
-                            ColorPicker(engine.tr("لون الوقت المتبقي", "Couleur : Compte à rebours", "Color: Countdown", "Colore: Conto alla rovescia"),
-                                        selection: Binding(get: { engine.colorFromHex(engine.hexRem) }, set: { engine.hexRem = engine.hexFromColor($0) }), supportsOpacity: false)
-                            ColorPicker(engine.tr("لون مواقيت الصلاة", "Couleur : Horaires", "Color: Prayer Times", "Colore: Orari"),
-                                        selection: Binding(get: { engine.colorFromHex(engine.hexHours) }, set: { engine.hexHours = engine.hexFromColor($0) }), supportsOpacity: false)
-                            ColorPicker(engine.tr("لون خلفية الصناديق", "Couleur des boîtes", "Boxes Background Color", "Colore riquadri"),
-                                        selection: Binding(get: { engine.colorFromHex(engine.hexBoxBg) }, set: { engine.hexBoxBg = engine.hexFromColor($0) }), supportsOpacity: false)
-                            HStack {
-                                Text(engine.tr("شفافية الصناديق", "Transparence boîtes", "Boxes Opacity", "Trasparenza"))
-                                Slider(value: $engine.boxOpacity, in: 0.15...0.90)
-                            }
-                            ColorPicker(engine.tr("لون العناوين", "Couleur des titres", "Titles Color", "Colore titoli"),
-                                        selection: Binding(get: { engine.colorFromHex(engine.hexTitles) }, set: { engine.hexTitles = engine.hexFromColor($0) }), supportsOpacity: false)
+                        titleLine(engine.tr("6. المظهر والخط والألوان", "6. Thème, Police et Couleurs", "6. Theme, Font & Colors", "6. Tema, Carattere e Colori"))
+                        valueBox(["Hassan II + Bleu", "Bleu ciel", "Vert", "Sombre", "Photo"][min(max(engine.themeIdx, 0), 4)], popupKey: "theme")
+                        PhotosPicker(engine.tr("🖼️ اختيار صورة خلفية", "🖼️ Photo de fond", "🖼️ Background Photo", "🖼️ Foto sfondo"), selection: $selectedPhoto, matching: .images)
+                            .onChange(of: selectedPhoto) { item in Task { if let data = try? await item?.loadTransferable(type: Data.self) { engine.customBgData = data; engine.themeIdx = 4 } } }
+                        valueBox(engine.fontsList[min(max(engine.fontIdx, 0), engine.fontsList.count - 1)], popupKey: "font")
+
+                        VStack(spacing: 10) {
+                            ColorPicker(engine.tr("لون العناوين", "Couleur des titres", "Titles Color", "Colore titoli"), selection: Binding(get: { engine.colorFromHex(engine.hexTitles) }, set: { engine.hexTitles = engine.hexFromColor($0) }), supportsOpacity: false)
+                            ColorPicker(engine.tr("لون خلفية الصناديق", "Couleur des boîtes", "Boxes Color", "Colore riquadri"), selection: Binding(get: { engine.colorFromHex(engine.hexBoxBg) }, set: { engine.hexBoxBg = engine.hexFromColor($0) }), supportsOpacity: false)
+                            HStack { Text(engine.tr("شفافية الصناديق", "Transparence boîtes", "Opacity", "Trasparenza")); Slider(value: $engine.boxOpacity, in: 0.15...0.90) }
+                            ColorPicker(engine.tr("لون اسم المدينة", "Couleur : Ville", "Color: City", "Colore: Città"), selection: Binding(get: { engine.colorFromHex(engine.hexCity) }, set: { engine.hexCity = engine.hexFromColor($0) }), supportsOpacity: false)
+                            ColorPicker(engine.tr("لون التاريخ", "Couleur : Date", "Color: Date", "Colore: Data"), selection: Binding(get: { engine.colorFromHex(engine.hexDate) }, set: { engine.hexDate = engine.hexFromColor($0) }), supportsOpacity: false)
+                            ColorPicker(engine.tr("لون الوقت المتبقي", "Couleur : Compte à rebours", "Color: Countdown", "Colore: Conto"), selection: Binding(get: { engine.colorFromHex(engine.hexRem) }, set: { engine.hexRem = engine.hexFromColor($0) }), supportsOpacity: false)
+                            ColorPicker(engine.tr("لون مواقيت الصلاة", "Couleur : Horaires", "Color: Prayer Times", "Colore: Orari"), selection: Binding(get: { engine.colorFromHex(engine.hexHours) }, set: { engine.hexHours = engine.hexFromColor($0) }), supportsOpacity: false)
                             Button { engine.widgetShowCity.toggle() } label: {
                                 HStack {
-                                    Text(engine.tr("إظهار اسم المدينة في الويدجت", "Afficher le nom de la ville dans le Widget", "Show city name in Widget", "Mostra città nel Widget"))
-                                        .foregroundColor(.primary)
-                                    Spacer()
-                                    Image(systemName: engine.widgetShowCity ? "checkmark.circle.fill" : "circle")
-                                        .font(.title2)
-                                        .foregroundColor(engine.widgetShowCity ? .teal : .gray)
+                                    if isAr { Image(systemName: engine.widgetShowCity ? "checkmark.circle.fill" : "circle").font(.title2).foregroundColor(engine.widgetShowCity ? .teal : .gray); Spacer() }
+                                    Text(engine.tr("إظهار اسم المدينة في الويدجت", "Afficher le nom de la ville dans le Widget", "Show city name in Widget", "Mostra città nel Widget")).foregroundColor(.primary)
+                                    if !isAr { Spacer(); Image(systemName: engine.widgetShowCity ? "checkmark.circle.fill" : "circle").font(.title2).foregroundColor(engine.widgetShowCity ? .teal : .gray) }
                                 }
                             }
                             Slider(value: $engine.volume, in: 0...1) { Text("Volume") }
-                        }
+                        }.padding(12).background(engine.boxFillColor(isDark: isDark)).cornerRadius(12)
 
-                        Button {
-                            engine.refreshAll()
-                            dismiss()
-                        } label: {
+                        Button { engine.refreshAll(); dismiss() } label: {
                             Text(engine.tr("💾  حفظ التغييرات", "💾  Enregistrer les modifications", "💾  Save Changes", "💾  Salva modifiche"))
-                                .font(engine.appFont(size: 18))
-                                .foregroundColor(.white)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 14)
-                                .background(Color.teal)
-                                .cornerRadius(14)
+                                .font(engine.appFont(size: 18)).foregroundColor(.white).frame(maxWidth: .infinity).padding(.vertical, 14).background(Color.teal).cornerRadius(14)
                         }
+                        Text(isAr ? "يوسف بشرى  \(engine.currentFlag())" : "Youssef Bouchra  \(engine.currentFlag())").font(engine.appFont(size: 14)).foregroundColor(.secondary).frame(maxWidth: .infinity, alignment: .center)
+                    }.padding()
+                }.font(engine.appFont(size: 16, bold: false))
+            }
 
-                        Text(engine.appLang == 0 ? "يوسف بشرى  \(engine.currentFlag())" : "Youssef Bouchra  \(engine.currentFlag())").font(engine.appFont(size: 14)).foregroundColor(.secondary).padding(.top, 4)
-                    }
-                    .padding()
-                }
-                .font(engine.appFont(size: 16, bold: false))
+            if let key = activePopup {
+                popupOverlay(for: key, curCountry: curCountry)
             }
-            .environment(\.layoutDirection, engine.appLang == 0 ? .rightToLeft : .leftToRight)
-            .preferredColorScheme(engine.themeIdx == 3 ? .dark : .light)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .principal) {
-                    Text(engine.tr("إعدادات الأذان", "Paramètres", "Settings", "Impostazioni"))
-                        .font(engine.appFont(size: 20))
-                }
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button(engine.tr("حفظ", "OK", "Save", "Salva")) { dismiss() }
-                        .font(engine.appFont(size: 16))
-                }
-            }
-            .fileImporter(isPresented: $showFileImporter, allowedContentTypes: [.audio]) { res in
-                if case .success(let url) = res, url.startAccessingSecurityScopedResource() {
-                    defer { url.stopAccessingSecurityScopedResource() }
-                    let destName = pickingAudioForFajr ? "custom_fajr.mp3" : "custom_normal.mp3"
-                    let destUrl = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent(destName)
-                    try? FileManager.default.removeItem(at: destUrl)
-                    try? FileManager.default.copyItem(at: url, to: destUrl)
-                    PrayerEngine.suite.set(destName, forKey: pickingAudioForFajr ? "custom_fajr_file" : "custom_normal_file")
-                    if pickingAudioForFajr { engine.soundFajr = 3 } else { engine.soundNormal = 3 }
-                }
+        }
+        .preferredColorScheme(engine.themeIdx == 3 ? .dark : .light)
+        .fileImporter(isPresented: $showFileImporter, allowedContentTypes: [.audio]) { res in
+            if case .success(let url) = res, url.startAccessingSecurityScopedResource() {
+                defer { url.stopAccessingSecurityScopedResource() }
+                let destName = pickingAudioForFajr ? "custom_fajr.mp3" : "custom_normal.mp3"
+                let destUrl = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent(destName)
+                try? FileManager.default.removeItem(at: destUrl)
+                try? FileManager.default.copyItem(at: url, to: destUrl)
+                PrayerEngine.suite.set(destName, forKey: pickingAudioForFajr ? "custom_fajr_file" : "custom_normal_file")
+                if pickingAudioForFajr { engine.soundFajr = 3 } else { engine.soundNormal = 3 }
             }
         }
     }
-}
 
+    @ViewBuilder
+    func popupOverlay(for key: String, curCountry: String) -> some View {
+        switch key {
+        case "lang":
+            TransparentChoicePopup(engine: engine, title: engine.tr("1. لغة التطبيق", "1. Langue", "1. Language", "1. Lingua"),
+                options: [(0, "🇲🇦 العربية"), (1, "🇫🇷 Français"), (2, "🇬🇧 English"), (3, "🇮🇹 Italiano")], selectedId: engine.appLang,
+                onSelect: { engine.appLang = $0 }, onClose: { activePopup = nil })
+        case "country":
+            TransparentChoicePopup(engine: engine, title: engine.tr("الدولة", "Pays", "Country", "Paese"),
+                options: countryList.enumerated().map { ($0.offset, "\(engine.flagForCountry($0.element))  \($0.element)") },
+                selectedId: countryList.firstIndex(of: curCountry) ?? 0,
+                onSelect: { idx in
+                    if let first = engine.cities.first(where: { (isAr ? $0.countryAr : $0.countryEn) == countryList[idx] }) { engine.cityIdx = first.id }
+                }, onClose: { activePopup = nil })
+        case "city":
+            TransparentChoicePopup(engine: engine, title: engine.tr("المدينة", "Ville", "City", "Città"),
+                options: engine.cities.filter { (isAr ? $0.countryAr : $0.countryEn) == curCountry }.map { ($0.id, isAr ? $0.ar : $0.en) },
+                selectedId: engine.cityIdx, onSelect: { engine.cityIdx = $0 }, onClose: { activePopup = nil })
+        case "method":
+            TransparentChoicePopup(engine: engine, title: engine.tr("طريقة الحساب", "Méthode", "Method", "Metodo"),
+                options: engine.methods.map { ($0.id, isAr ? $0.ar : $0.en) }, selectedId: engine.methodIdx,
+                onSelect: { engine.methodIdx = $0 }, onClose: { activePopup = nil })
+        case "dst":
+            TransparentChoicePopup(engine: engine, title: engine.tr("التوقيت الصيفي", "Heure d'été", "DST", "Ora legale"),
+                options: (-4...4).map { ($0, dstLabel($0)) }, selectedId: engine.dstMode,
+                onSelect: { engine.dstMode = $0 }, onClose: { activePopup = nil })
+        case "sndN", "sndF":
+            TransparentChoicePopup(engine: engine, title: engine.tr("اختيار المؤذن", "Choix du Moaadine", "Muezzin", "Muezzin"),
+                options: (0...3).map { ($0, moaadineName($0)) }, selectedId: (key == "sndN") ? engine.soundNormal : engine.soundFajr,
+                onSelect: { if key == "sndN" { engine.soundNormal = $0 } else { engine.soundFajr = $0 } }, onClose: { activePopup = nil })
+        case "theme":
+            TransparentChoicePopup(engine: engine, title: engine.tr("المظهر", "Thème", "Theme", "Tema"),
+                options: ["Hassan II + Bleu", "Bleu ciel", "Vert", "Sombre", "Photo"].enumerated().map { ($0.offset, $0.element) },
+                selectedId: engine.themeIdx, onSelect: { engine.themeIdx = $0 }, onClose: { activePopup = nil })
+        default:
+            TransparentChoicePopup(engine: engine, title: engine.tr("نوع الخط", "Police", "Font", "Carattere"),
+                options: engine.fontsList.enumerated().map { ($0.offset, $0.element) }, selectedId: engine.fontIdx,
+                onSelect: { engine.fontIdx = $0 }, onClose: { activePopup = nil })
+        }
+    }
+}
 struct QiblaView: View {
     @ObservedObject var engine: PrayerEngine
     @StateObject var compass = CompassManager()
