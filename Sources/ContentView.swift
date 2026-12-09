@@ -258,7 +258,6 @@ struct SettingsView: View {
         return list
     }
 
-    @ViewBuilder
     func sectionBox<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         let isDark = engine.themeIdx == 3 || engine.themeIdx == 4
         VStack(alignment: engine.appLang == 0 ? .trailing : .leading, spacing: 8) {
@@ -342,7 +341,7 @@ struct SettingsView: View {
                                 Text(engine.tr("التوقيت الصيفي", "Heure d'été", "DST", "Ora legale"))
                                 Spacer()
                                 Picker("", selection: $engine.dstMode) {
-                                    Text("Auto").tag(0); Text("+1h").tag(1); Text("-1h").tag(2)
+                                    Text("-4h").tag(-4); Text("-3h").tag(-3); Text("-2h").tag(-2); Text("-1h").tag(-1); Text("Auto (0)").tag(0); Text("+1h").tag(1); Text("+2h").tag(2); Text("+3h").tag(3); Text("+4h").tag(4)
                                 }
                             }
                         }
