@@ -100,17 +100,49 @@ struct ContentView: View {
         }
         .onReceive(timer) { now = $0 }
         .sheet(isPresented: $showSettings) { SettingsView(engine: engine) }
-        .confirmationDialog(engine.tr("القائمة الرئيسية", "Menu principal", "Main Menu", "Menu principale"), isPresented: $showTools) {
-            Button(engine.tr("📖 القرآن الكريم (114 سورة)", "📖 Le Saint Coran (114 sourates)", "📖 The Holy Quran (114 Surahs)", "📖 Il Sacro Corano")) { activeTool = 4 }
-            Button(engine.tr("📿 أذكار الصباح والمساء", "📿 Adhkar Matin & Soir", "📿 Morning & Evening Adhkar", "📿 Adhkar")) { activeTool = 5 }
-            Button(engine.tr("🤲 أدعية مختارة (4 يومياً)", "🤲 Invocations / Douaa", "🤲 Supplications / Douaa", "🤲 Suppliche")) { douaaDate = Date(); activeTool = 6 }
-            Button(engine.tr("🕌 أحاديث نبوية حسب المناسبة", "🕌 Ahadith selon l'événement", "🕌 Ahadith by Occasion", "🕌 Ahadith")) { activeTool = 7 }
-            Button(engine.tr("📿 السبحة الإلكترونية", "📿 Compteur Tasbih", "📿 Tasbih Counter", "📿 Tasbih")) { activeTool = 3 }
-            Button(engine.tr("✨ أسماء الله الحسنى (99)", "✨ Les 99 Noms d'Allah", "✨ 99 Names of Allah", "✨ 99 Nomi di Allah")) { activeTool = 8 }
-            Button(engine.tr("🧭 اتجاه القبلة", "🧭 Boussole Qibla", "🧭 Qibla Compass", "🧭 Bussola Qibla")) { activeTool = 1 }
-            Button(engine.tr("📅 التقويم الشهري", "📅 Calendrier mensuel", "📅 Monthly Timetable", "📅 Calendario mensile")) { activeTool = 2 }
-            Button(engine.tr("🗓️ التقويم الهجري والميلادي", "🗓️ Calendrier Hégirien & Grégorien", "🗓️ Hijri & Gregorian Calendar", "🗓️ Calendario Egira")) { activeTool = 9 }
-            Button(engine.tr("📜 حكم وأمثال مغربية", "📜 Proverbes marocains", "📜 Moroccan Proverbs", "📜 Proverbi marocchini")) { activeTool = 10 }
+        .overlay {
+            if showTools {
+                ZStack {
+                    Color.black.opacity(0.35).ignoresSafeArea().onTapGesture { showTools = false }
+                    VStack(spacing: 10) {
+                        HStack {
+                            Text(engine.tr("القائمة الرئيسية", "Menu principal", "Main Menu", "Menu principale"))
+                                .font(engine.appFont(size: 20))
+                                .foregroundColor(engine.colorFromHex(engine.hexTitles))
+                            Spacer()
+                            Button("✕") { showTools = false }.font(.title3.bold())
+                        }.padding(.bottom, 4)
+
+                        ScrollView {
+                            VStack(spacing: 8) {
+                                menuRow("📖", engine.tr("القرآن الكريم (114 سورة)", "Le Saint Coran (114 sourates)", "The Holy Quran (114 Surahs)", "Il Sacro Corano")) { activeTool = 4 }
+                                menuRow("📿", engine.tr("أذكار الصباح والمساء", "Adhkar Matin & Soir", "Morning & Evening Adhkar", "Adhkar Mattina e Sera")) { activeTool = 5 }
+                                menuRow("🤲", engine.tr("أدعية مختارة (4 يومياً)", "Invocations / Douaa", "Supplications / Douaa", "Suppliche / Douaa")) { douaaDate = Date(); activeTool = 6 }
+                                menuRow("🕌", engine.tr("أحاديث نبوية حسب المناسبة", "Ahadith selon l'événement", "Ahadith by Occasion", "Ahadith per occasione")) { activeTool = 7 }
+                                menuRow("📿", engine.tr("السبحة الإلكترونية", "Compteur Tasbih", "Tasbih Counter", "Contatore Tasbih")) { activeTool = 3 }
+                                menuRow("✨", engine.tr("أسماء الله الحسنى (99)", "Les 99 Noms d'Allah", "99 Names of Allah", "I 99 Nomi di Allah")) { activeTool = 8 }
+                                menuRow("🧭", engine.tr("اتجاه القبلة", "Boussole Qibla", "Qibla Compass", "Bussola Qibla")) { activeTool = 1 }
+                                menuRow("🕌", engine.tr("أقرب المساجد", "Mosquées proches", "Nearby Mosques", "Moschee vicine")) {
+                                    showTools = false
+                                    if let u = URL(string: "http://apple.com") { UIApplication.shared.open(u) }
+                                }
+                                menuRow("📍", engine.tr("أين أنا (GPS)", "Où suis-je (GPS)", "Where am I (GPS)", "Dove sono (GPS)")) { activeTool = 11 }
+                                menuRow("📅", engine.tr("التقويم الشهري", "Calendrier mensuel", "Monthly Timetable", "Calendario mensile")) { activeTool = 2 }
+                                menuRow("🗓️", engine.tr("التقويم الهجري والميلادي", "Calendrier Hégirien & Grégorien", "Hijri & Gregorian Calendar", "Calendario Egira")) { activeTool = 9 }
+                                menuRow("🌕", engine.tr("الأيام البيض والقضاء", "Jours Blancs & Qada", "White Days & Qada", "Giorni Bianchi e Qada")) { activeTool = 12 }
+                                menuRow("🌤️", engine.tr("حالة الطقس", "Météo locale", "Local Weather", "Meteo locale")) { activeTool = 13 }
+                                menuRow("📜", engine.tr("حكم وأمثال مغربية", "Proverbes marocains", "Moroccan Proverbs", "Proverbi marocchini")) { activeTool = 10 }
+                            }
+                        }
+                    }
+                    .padding(18)
+                    .frame(maxWidth: 360, maxHeight: 540)
+                    .background(.ultraThinMaterial)
+                    .cornerRadius(22)
+                    .overlay(RoundedRectangle(cornerRadius: 22).stroke(Color.white.opacity(0.35), lineWidth: 1))
+                    .padding()
+                }
+            }
         }
         .sheet(isPresented: Binding(get: { activeTool > 0 }, set: { if !$0 { activeTool = 0 } })) {
             toolSheetView()
@@ -152,6 +184,9 @@ struct ContentView: View {
             ])
         case 9:
             HijriDualCalendarView(engine: engine) { pickedDate in douaaDate = pickedDate; activeTool = 6 }
+        case 11: WhereAmIGpsView(engine: engine)
+        case 12: WhiteDaysQadaView(engine: engine)
+        case 13: LocalWeatherView(engine: engine)
         default:
             ExtraListSheetView(engine: engine, title: engine.tr("📜  حكم وأمثال مغربية", "📜  Proverbes marocains", "📜  Moroccan Proverbs", "📜  Proverbi marocchini"), entries: [
                 "اللي بغا العسل يصبر لقريص النحل — Qui veut le miel supporte la piqûre des abeilles.",
@@ -160,6 +195,24 @@ struct ContentView: View {
                 "اللي زرع الريح يحصد العاصفة — Qui sème le vent récolte la tempête.",
                 "الصبر مفتاح الفرج — La patience est la clé de la délivrance."
             ])
+        }
+    }
+
+
+    @ViewBuilder
+    func menuRow(_ icon: String, _ label: String, action: @escaping () -> Void) -> some View {
+        Button {
+            showTools = false
+            action()
+        } label: {
+            HStack(spacing: 12) {
+                Text(icon).font(.title3)
+                Text(label).font(engine.appFont(size: 16)).foregroundColor(engine.colorFromHex(engine.hexTitles))
+                Spacer()
+            }
+            .padding(.horizontal, 14).padding(.vertical, 10)
+            .background(Color.white.opacity(isDark ? 0.08 : 0.35))
+            .cornerRadius(12)
         }
     }
 
@@ -202,13 +255,18 @@ struct SettingsView: View {
     func sectionBox<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title)
-                .font(engine.appFont(size: 18))
-                .foregroundColor(engine.themeIdx == 3 ? .cyan : Color(red: 0.0, green: 0.34, blue: 0.6))
+                .font(engine.appFont(size: 17))
+                .foregroundColor(engine.colorFromHex(engine.hexTitles))
+                .frame(maxWidth: .infinity, alignment: engine.appLang == 0 ? .trailing : .leading)
+                .padding(.horizontal, 14).padding(.vertical, 8)
+                .background(.ultraThinMaterial)
+                .cornerRadius(10)
+                .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.teal.opacity(0.35), lineWidth: 1))
             VStack(spacing: 10) {
                 content()
             }
             .padding(12)
-            .background(engine.themeIdx == 3 ? Color.black.opacity(0.35) : Color.white.opacity(0.45))
+            .background(.ultraThinMaterial)
             .cornerRadius(14)
         }
     }
@@ -230,7 +288,7 @@ struct SettingsView: View {
                                 Text(engine.tr("اللغة", "Langue", "Language", "Lingua"))
                                 Spacer()
                                 Picker("", selection: $engine.appLang) {
-                                    Text("العربية").tag(0); Text("Français").tag(1); Text("English").tag(2); Text("Italiano").tag(3)
+                                    Text("🇲🇦 العربية").tag(0); Text("🇫🇷 Français").tag(1); Text("🇬🇧 English").tag(2); Text("🇮🇹 Italiano").tag(3)
                                 }
                                 .onChange(of: engine.appLang) { _ in
                                     let c = engine.cities[engine.cityIdx]
@@ -337,8 +395,26 @@ struct SettingsView: View {
                                         selection: Binding(get: { engine.colorFromHex(engine.hexRem) }, set: { engine.hexRem = engine.hexFromColor($0) }), supportsOpacity: false)
                             ColorPicker(engine.tr("لون مواقيت الصلاة", "Couleur : Horaires", "Color: Prayer Times", "Colore: Orari"),
                                         selection: Binding(get: { engine.colorFromHex(engine.hexHours) }, set: { engine.hexHours = engine.hexFromColor($0) }), supportsOpacity: false)
+                            ColorPicker(engine.tr("لون العناوين", "Couleur des titres", "Titles Color", "Colore titoli"),
+                                        selection: Binding(get: { engine.colorFromHex(engine.hexTitles) }, set: { engine.hexTitles = engine.hexFromColor($0) }), supportsOpacity: false)
+                            Toggle(engine.tr("إظهار اسم المدينة في الويدجت", "Afficher le nom de la ville dans le Widget", "Show city name in Widget", "Mostra città nel Widget"), isOn: $engine.widgetShowCity)
                             Slider(value: $engine.volume, in: 0...1) { Text("Volume") }
                         }
+
+                        Button {
+                            engine.refreshAll()
+                            dismiss()
+                        } label: {
+                            Text(engine.tr("💾  حفظ التغييرات", "💾  Enregistrer les modifications", "💾  Save Changes", "💾  Salva modifiche"))
+                                .font(engine.appFont(size: 18))
+                                .foregroundColor(.white)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 14)
+                                .background(Color.teal)
+                                .cornerRadius(14)
+                        }
+
+                        Text("Youssef Bouchra").font(.footnote).foregroundColor(.secondary).padding(.top, 4)
                     }
                     .padding()
                 }

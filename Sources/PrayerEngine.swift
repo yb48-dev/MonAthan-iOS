@@ -78,6 +78,7 @@ class PrayerEngine: ObservableObject {
     @Published var enableIsha: Bool = PrayerEngine.suite.object(forKey: "enable_Isha") as? Bool ?? true { didSet { PrayerEngine.suite.set(enableIsha, forKey: "enable_Isha"); scheduleNotifications() } }
     @Published var enableReminder: Bool = PrayerEngine.suite.object(forKey: "enable_reminder") as? Bool ?? true { didSet { PrayerEngine.suite.set(enableReminder, forKey: "enable_reminder"); scheduleNotifications() } }
 
+    @Published var hexTitles: String = PrayerEngine.suite.string(forKey: "hex_titles") ?? "#00579B" { didSet { PrayerEngine.suite.set(hexTitles, forKey: "hex_titles") } }
     @Published var hexCity: String = PrayerEngine.suite.string(forKey: "hex_city") ?? "#00579C" { didSet { PrayerEngine.suite.set(hexCity, forKey: "hex_city") } }
     @Published var hexDate: String = PrayerEngine.suite.string(forKey: "hex_date") ?? "#00695C" { didSet { PrayerEngine.suite.set(hexDate, forKey: "hex_date") } }
     @Published var hexRem: String = PrayerEngine.suite.string(forKey: "hex_rem") ?? "#004D40" { didSet { PrayerEngine.suite.set(hexRem, forKey: "hex_rem") } }
