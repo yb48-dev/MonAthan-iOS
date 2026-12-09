@@ -198,7 +198,7 @@ class WeatherService: ObservableObject {
     }
 
     func load(lat: Double, lng: Double) async {
-        let p1 = "https://"\; let p2 = "api.open-meteo"; let p3 = ".com/v1/forecast?latitude=\(lat)&longitude=\(lng)&current_weather=true&hourly=temperature_2m,weathercode&daily=weathercode,temperature_2m_max,temperature_2m_min&timezone=auto"
+        let p1 = "https://"; let p2 = "api.open-meteo"; let p3 = ".com/v1/forecast?latitude=\(lat)&longitude=\(lng)&current_weather=true&hourly=temperature_2m,weathercode&daily=weathercode,temperature_2m_max,temperature_2m_min&timezone=auto"
         guard let u = URL(string: p1 + p2 + p3), let (d, _) = try? await URLSession.shared.data(from: u),
               let obj = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { return }
         let hrNow = Calendar.current.component(.hour, from: Date())
