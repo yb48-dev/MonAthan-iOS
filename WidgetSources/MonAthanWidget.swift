@@ -80,9 +80,12 @@ struct MonAthanWidgetEntryView: View {
         return .system(size: size, weight: .bold)
     }
 
+    var activeCity: Bool {
+        showCity && ((UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).object(forKey: "widget_show_city") as? Bool ?? true)
+    }
+
     var body: some View {
         VStack(spacing: 6) {
-            let activeCity = showCity && ((UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).object(forKey: "widget_show_city") as? Bool ?? true)
             Text(activeCity ? "\(entry.city) \(entry.flag)  •  \(entry.remText)" : "\(entry.flag)  •  \(entry.remText)")
                 .font(wFont(15))
                 .foregroundColor(showCity ? Color(red: 1.0, green: 0.84, blue: 0.3) : .white)
