@@ -79,6 +79,8 @@ class PrayerEngine: ObservableObject {
     @Published var enableReminder: Bool = PrayerEngine.suite.object(forKey: "enable_reminder") as? Bool ?? true { didSet { PrayerEngine.suite.set(enableReminder, forKey: "enable_reminder"); scheduleNotifications() } }
 
     @Published var hexTitles: String = PrayerEngine.suite.string(forKey: "hex_titles") ?? "#00579B" { didSet { PrayerEngine.suite.set(hexTitles, forKey: "hex_titles") } }
+    @Published var hexBoxBg: String = PrayerEngine.suite.string(forKey: "hex_box_bg") ?? "#FFFFFF" { didSet { PrayerEngine.suite.set(hexBoxBg, forKey: "hex_box_bg") } }
+    @Published var boxOpacity: Double = PrayerEngine.suite.object(forKey: "box_opacity") as? Double ?? 0.35 { didSet { PrayerEngine.suite.set(boxOpacity, forKey: "box_opacity") } }
     @Published var hexCity: String = PrayerEngine.suite.string(forKey: "hex_city") ?? "#00579C" { didSet { PrayerEngine.suite.set(hexCity, forKey: "hex_city") } }
     @Published var hexDate: String = PrayerEngine.suite.string(forKey: "hex_date") ?? "#00695C" { didSet { PrayerEngine.suite.set(hexDate, forKey: "hex_date") } }
     @Published var hexRem: String = PrayerEngine.suite.string(forKey: "hex_rem") ?? "#004D40" { didSet { PrayerEngine.suite.set(hexRem, forKey: "hex_rem") } }
@@ -118,6 +120,30 @@ class PrayerEngine: ObservableObject {
             "Isha": ["العشاء", "Isha", "Isha", "Isha"]
         ]
         return map[key]?[min(max(appLang, 0), 3)] ?? key
+    }
+
+
+    func flagForCountry(_ countryEn: String) -> String {
+        if countryEn.contains("Maroc") { return "🇲🇦" }
+        if countryEn.contains("Alg") { return "🇩🇿" }
+        if countryEn.contains("Tunis") { return "🇹🇳" }
+        if countryEn.contains("gypt") { return "🇪🇬" }
+        if countryEn.contains("Arabie") || countryEn.contains("KSA") { return "🇸🇦" }
+        if countryEn.contains("France") { return "🇫🇷" }
+        if countryEn.contains("Ital") { return "🇮🇹" }
+        if countryEn.contains("Espag") { return "🇪🇸" }
+        if countryEn.contains("Belg") { return "🇧🇪" }
+        if countryEn.contains("Allem") { return "🇩🇪" }
+        if countryEn.contains("Royaume") || countryEn.contains("UK") { return "🇬🇧" }
+        return "🌍"
+    }
+    func currentFlag() -> String {
+        let c = cities[min(max(cityIdx, 0), cities.count - 1)]
+        return flagForCountry(c.countryEn)
+    }
+    func boxFillColor(isDark: Bool) -> Color {
+        let alpha = min(max(boxOpacity, 0.15), 0.90)
+        return colorFromHex(hexBoxBg).opacity(isDark ? min(alpha, 0.45) : alpha)
     }
 
     func tr(_ ar: String, _ fr: String, _ en: String, _ it: String) -> String {

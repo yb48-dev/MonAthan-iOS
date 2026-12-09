@@ -5,6 +5,7 @@ import CoreText
 struct PrayerEntry: TimelineEntry {
     let date: Date
     let city: String
+    let flag: String
     let remText: String
     let items: [(name: String, time: String)]
     let nextIndex: Int
@@ -12,7 +13,7 @@ struct PrayerEntry: TimelineEntry {
 
 struct Provider: TimelineProvider {
     func placeholder(in context: Context) -> PrayerEntry {
-        PrayerEntry(date: Date(), city: "المنصورية", remText: "تبقى 1h 20m",
+        PrayerEntry(date: Date(), city: "المنصورية", flag: "🇲🇦", remText: "تبقى 1h 20m",
                     items: [("الفجر", "05:30"), ("الظهر", "12:30"), ("العصر", "15:30"), ("المغرب", "18:10"), ("العشاء", "19:30")], nextIndex: 2)
     }
     func getSnapshot(in context: Context, completion: @escaping (PrayerEntry) -> ()) { completion(buildEntry(for: Date())) }
@@ -57,7 +58,7 @@ struct Provider: TimelineProvider {
         let mins = Int(minDiff / 60)
         let remPrefix = ["تبقى", "Reste", "In", "Tra"][min(max(lang, 0), 3)]
         let remText = "\(remPrefix) \(mins / 60)h \(mins % 60)m"
-        return PrayerEntry(date: refDate, city: lang == 0 ? city.ar : city.en, remText: remText, items: list, nextIndex: nextIdx)
+        return PrayerEntry(date: refDate, city: lang == 0 ? city.ar : city.en, flag: engine.flagForCountry(city.countryEn), remText: remText, items: list, nextIndex: nextIdx)
     }
 }
 
@@ -81,7 +82,8 @@ struct MonAthanWidgetEntryView: View {
 
     var body: some View {
         VStack(spacing: 6) {
-            Text(showCity ? "\(entry.city)  •  \(entry.remText)" : entry.remText)
+            let activeCity = showCity && ((UserDefaults(suiteName: "group.com.exemple.MonAthan") ?? .standard).object(forKey: "widget_show_city") as? Bool ?? true)
+            Text(activeCity ? "\(entry.city) \(entry.flag)  •  \(entry.remText)" : "\(entry.flag)  •  \(entry.remText)")
                 .font(wFont(15))
                 .foregroundColor(showCity ? Color(red: 1.0, green: 0.84, blue: 0.3) : .white)
                 .multilineTextAlignment(.center)

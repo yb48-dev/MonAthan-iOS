@@ -67,7 +67,7 @@ struct ContentView: View {
                 }
                 .padding(.trailing, 32)
 
-                Text(engine.appLang == 0 ? engine.cities[engine.cityIdx].ar : engine.cities[engine.cityIdx].en)
+                Text("\(engine.appLang == 0 ? engine.cities[engine.cityIdx].ar : engine.cities[engine.cityIdx].en)  \(engine.currentFlag())")
                     .font(engine.appFont(size: 32))
                     .foregroundColor(engine.colorFromHex(engine.hexCity))
 
@@ -81,7 +81,7 @@ struct ContentView: View {
                     .foregroundColor(engine.colorFromHex(engine.hexRem))
                     .padding(14)
                     .frame(maxWidth: .infinity)
-                    .background(isDark ? Color.black.opacity(0.22) : Color.white.opacity(0.15))
+                    .background(engine.boxFillColor(isDark: isDark))
                     .cornerRadius(16)
 
                 VStack(spacing: 10) {
@@ -93,11 +93,12 @@ struct ContentView: View {
                 }
                 .padding(.vertical, 16)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(isDark ? Color.black.opacity(0.22) : Color.white.opacity(0.15))
+                .background(engine.boxFillColor(isDark: isDark))
                 .cornerRadius(16)
             }
             .padding()
         }
+        .environment(\.layoutDirection, engine.appLang == 0 ? .rightToLeft : .leftToRight)
         .onReceive(timer) { now = $0 }
         .sheet(isPresented: $showSettings) { SettingsView(engine: engine) }
         .overlay {
@@ -137,9 +138,9 @@ struct ContentView: View {
                     }
                     .padding(18)
                     .frame(maxWidth: 360, maxHeight: 540)
+                    .background(engine.boxFillColor(isDark: isDark))
                     .background(.ultraThinMaterial)
                     .cornerRadius(22)
-                    .overlay(RoundedRectangle(cornerRadius: 22).stroke(Color.white.opacity(0.35), lineWidth: 1))
                     .padding()
                 }
             }
@@ -206,12 +207,18 @@ struct ContentView: View {
             action()
         } label: {
             HStack(spacing: 12) {
-                Text(icon).font(.title3)
-                Text(label).font(engine.appFont(size: 16)).foregroundColor(engine.colorFromHex(engine.hexTitles))
-                Spacer()
+                if engine.appLang == 0 {
+                    Spacer()
+                    Text(label).font(engine.appFont(size: 16)).foregroundColor(engine.colorFromHex(engine.hexTitles)).multilineTextAlignment(.trailing)
+                    Text(icon).font(.title3)
+                } else {
+                    Text(icon).font(.title3)
+                    Text(label).font(engine.appFont(size: 16)).foregroundColor(engine.colorFromHex(engine.hexTitles)).multilineTextAlignment(.leading)
+                    Spacer()
+                }
             }
             .padding(.horizontal, 14).padding(.vertical, 10)
-            .background(Color.white.opacity(isDark ? 0.08 : 0.35))
+            .background(engine.boxFillColor(isDark: isDark))
             .cornerRadius(12)
         }
     }
@@ -253,20 +260,20 @@ struct SettingsView: View {
 
     @ViewBuilder
     func sectionBox<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        let isDark = engine.themeIdx == 3 || engine.themeIdx == 4
+        VStack(alignment: engine.appLang == 0 ? .trailing : .leading, spacing: 8) {
             Text(title)
                 .font(engine.appFont(size: 17))
                 .foregroundColor(engine.colorFromHex(engine.hexTitles))
                 .frame(maxWidth: .infinity, alignment: engine.appLang == 0 ? .trailing : .leading)
                 .padding(.horizontal, 14).padding(.vertical, 8)
-                .background(.ultraThinMaterial)
+                .background(engine.boxFillColor(isDark: isDark))
                 .cornerRadius(10)
-                .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.teal.opacity(0.35), lineWidth: 1))
             VStack(spacing: 10) {
                 content()
             }
             .padding(12)
-            .background(.ultraThinMaterial)
+            .background(engine.boxFillColor(isDark: isDark))
             .cornerRadius(14)
         }
     }
@@ -302,7 +309,7 @@ struct SettingsView: View {
                                 Text(engine.tr("الدولة", "Pays", "Country", "Paese"))
                                 Spacer()
                                 Picker("", selection: $selectedCountry) {
-                                    ForEach(countries, id: \.self) { Text($0).tag($0) }
+                                    ForEach(countries, id: \.self) { cName in Text("\(engine.flagForCountry(cName))  \(cName)").tag(cName) }
                                 }
                                 .onAppear {
                                     let c = engine.cities[engine.cityIdx]
@@ -345,7 +352,10 @@ struct SettingsView: View {
                                 Text(engine.tr("العادي", "Normal", "Normal", "Normale"))
                                 Spacer()
                                 Picker("", selection: $engine.soundNormal) {
-                                    Text("a0").tag(0); Text("a1").tag(1); Text("a17").tag(2); Text("MP3").tag(3)
+                                    Text(engine.tr("أذان مكة (الحرم)", "Athan Makkah", "Athan Makkah", "Athan Makkah")).tag(0)
+                                    Text(engine.tr("أذان المدينة النبوية", "Athan Madinah", "Athan Madinah", "Athan Madinah")).tag(1)
+                                    Text(engine.tr("أذان الفجر — عبد الباسط", "Athan Fajr (Abdul Basit)", "Athan Fajr (Abdul Basit)", "Athan Fajr")).tag(2)
+                                    Text(engine.tr("ملف صوتي MP3", "Fichier MP3", "Custom MP3", "File MP3")).tag(3)
                                 }
                             }
                             Button(engine.tr("اختيار ملف MP3 (العادي)", "Choisir MP3 (Normal)", "Pick MP3 (Normal)", "Scegli MP3")) { pickingAudioForFajr = false; showFileImporter = true }
@@ -353,7 +363,10 @@ struct SettingsView: View {
                                 Text(engine.tr("الفجر", "Fajr", "Fajr", "Fajr"))
                                 Spacer()
                                 Picker("", selection: $engine.soundFajr) {
-                                    Text("a0").tag(0); Text("a1").tag(1); Text("a17").tag(2); Text("MP3").tag(3)
+                                    Text(engine.tr("أذان مكة (الحرم)", "Athan Makkah", "Athan Makkah", "Athan Makkah")).tag(0)
+                                    Text(engine.tr("أذان المدينة النبوية", "Athan Madinah", "Athan Madinah", "Athan Madinah")).tag(1)
+                                    Text(engine.tr("أذان الفجر — عبد الباسط", "Athan Fajr (Abdul Basit)", "Athan Fajr (Abdul Basit)", "Athan Fajr")).tag(2)
+                                    Text(engine.tr("ملف صوتي MP3", "Fichier MP3", "Custom MP3", "File MP3")).tag(3)
                                 }
                             }
                             Button(engine.tr("اختيار ملف MP3 (الفجر)", "Choisir MP3 (Fajr)", "Pick MP3 (Fajr)", "Scegli MP3 Fajr")) { pickingAudioForFajr = true; showFileImporter = true }
@@ -395,6 +408,12 @@ struct SettingsView: View {
                                         selection: Binding(get: { engine.colorFromHex(engine.hexRem) }, set: { engine.hexRem = engine.hexFromColor($0) }), supportsOpacity: false)
                             ColorPicker(engine.tr("لون مواقيت الصلاة", "Couleur : Horaires", "Color: Prayer Times", "Colore: Orari"),
                                         selection: Binding(get: { engine.colorFromHex(engine.hexHours) }, set: { engine.hexHours = engine.hexFromColor($0) }), supportsOpacity: false)
+                            ColorPicker(engine.tr("لون خلفية الصناديق", "Couleur des boîtes", "Boxes Background Color", "Colore riquadri"),
+                                        selection: Binding(get: { engine.colorFromHex(engine.hexBoxBg) }, set: { engine.hexBoxBg = engine.hexFromColor($0) }), supportsOpacity: false)
+                            HStack {
+                                Text(engine.tr("شفافية الصناديق", "Transparence boîtes", "Boxes Opacity", "Trasparenza"))
+                                Slider(value: $engine.boxOpacity, in: 0.15...0.90)
+                            }
                             ColorPicker(engine.tr("لون العناوين", "Couleur des titres", "Titles Color", "Colore titoli"),
                                         selection: Binding(get: { engine.colorFromHex(engine.hexTitles) }, set: { engine.hexTitles = engine.hexFromColor($0) }), supportsOpacity: false)
                             Toggle(engine.tr("إظهار اسم المدينة في الويدجت", "Afficher le nom de la ville dans le Widget", "Show city name in Widget", "Mostra città nel Widget"), isOn: $engine.widgetShowCity)
@@ -414,12 +433,13 @@ struct SettingsView: View {
                                 .cornerRadius(14)
                         }
 
-                        Text("Youssef Bouchra").font(.footnote).foregroundColor(.secondary).padding(.top, 4)
+                        Text(engine.appLang == 0 ? "يوسف بشرى  \(engine.currentFlag())" : "Youssef Bouchra  \(engine.currentFlag())").font(engine.appFont(size: 14)).foregroundColor(.secondary).padding(.top, 4)
                     }
                     .padding()
                 }
                 .font(engine.appFont(size: 16, bold: false))
             }
+            .environment(\.layoutDirection, engine.appLang == 0 ? .rightToLeft : .leftToRight)
             .preferredColorScheme(engine.themeIdx == 3 ? .dark : .light)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
