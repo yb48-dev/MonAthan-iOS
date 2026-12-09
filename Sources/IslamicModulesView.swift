@@ -200,10 +200,9 @@ struct AdhkarView: View {
                     Text(engine.tr("🌇 أذكار المساء", "🌇 Soir", "🌇 Evening", "🌇 Sera")).tag(1)
                 }.pickerStyle(.segmented).padding(.horizontal)
 
-                let list = tab == 0 ? morning : evening
                 ScrollView {
                     VStack(spacing: 10) {
-                        ForEach(Array(list.enumerated()), id: \.offset) { idx, item in
+                        ForEach(Array((tab == 0 ? morning : evening).enumerated()), id: \.offset) { idx, item in
                             let key = tab * 100 + idx
                             let cur = counts[key] ?? 0
                             Button { if cur < item.1 { counts[key] = cur + 1 } } label: {
@@ -233,6 +232,29 @@ struct HijriDualCalendarView: View {
 
     var displayedMonth: Date { Calendar.current.date(byAdding: .month, value: monthOffset, to: Date()) ?? Date() }
 
+
+    @ViewBuilder
+    func monthGridView() -> some View {
+        let cal = Calendar.current
+        let start = cal.date(from: cal.dateComponents([.year, .month], from: displayedMonth))!
+        let range = cal.range(of: .day, in: .month, for: start)!
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 7), spacing: 8) {
+            ForEach(Array(range), id: \.self) { day in
+                let dt = cal.date(byAdding: .day, value: day - 1, to: start)!
+                let hDay = Calendar(identifier: .islamicUmmAlQura).component(.day, from: dt)
+                let ev = islamicEvent(dt)
+                Button { selectedDate = dt } label: {
+                    VStack(spacing: 2) {
+                        Text("\(day)").font(.subheadline.bold())
+                        Text("\(hDay)").font(.caption2).foregroundColor(.secondary)
+                        if ev != nil { Circle().fill(Color.green).frame(width: 5, height: 5) }
+                    }.frame(maxWidth: .infinity).padding(.vertical, 6)
+                    .background(cal.isDate(dt, inSameDayAs: selectedDate) ? Color.teal.opacity(0.25) : Color.clear).cornerRadius(8)
+                }
+            }
+        }.padding(.horizontal)
+    }
+
     func islamicEvent(_ date: Date) -> String? {
         let h = Calendar(identifier: .islamicUmmAlQura)
         let m = h.component(.month, from: date); let d = h.component(.day, from: date)
@@ -261,24 +283,7 @@ struct HijriDualCalendarView: View {
                     Button("▶") { monthOffset += 1 }.buttonStyle(.bordered)
                 }.padding(.horizontal)
 
-                let cal = Calendar.current
-                let start = cal.date(from: cal.dateComponents([.year, .month], from: displayedMonth))!
-                let range = cal.range(of: .day, in: .month, for: start)!
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 7), spacing: 8) {
-                    ForEach(Array(range), id: \.self) { day in
-                        let dt = cal.date(byAdding: .day, value: day - 1, to: start)!
-                        let hDay = Calendar(identifier: .islamicUmmAlQura).component(.day, from: dt)
-                        let ev = islamicEvent(dt)
-                        Button { selectedDate = dt } label: {
-                            VStack(spacing: 2) {
-                                Text("\(day)").font(.subheadline.bold())
-                                Text("\(hDay)").font(.caption2).foregroundColor(.secondary)
-                                if ev != nil { Circle().fill(Color.green).frame(width: 5, height: 5) }
-                            }.frame(maxWidth: .infinity).padding(.vertical, 6)
-                            .background(cal.isDate(dt, inSameDayAs: selectedDate) ? Color.teal.opacity(0.25) : Color.clear).cornerRadius(8)
-                        }
-                    }
-                }.padding(.horizontal)
+                monthGridView()
 
                 if let ev = islamicEvent(selectedDate) { Text(ev).font(engine.appFont(size: 16)).foregroundColor(.green) }
                 Button("🤲 \(engine.tr("أدعية المناسبة", "Douaa du jour", "Day's Douaa", "Douaa del giorno"))") {

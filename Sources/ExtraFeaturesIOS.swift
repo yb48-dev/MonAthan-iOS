@@ -122,8 +122,8 @@ struct LocalWeatherView: View {
     @State private var tempText = "..."
     @State private var windText = "..."
 
+    var city: CityInfo { engine.cities[min(max(engine.cityIdx, 0), engine.cities.count - 1)] }
     var body: some View {
-        let city = engine.cities[engine.cityIdx]
         NavigationView {
             VStack(spacing: 16) {
                 VStack(spacing: 10) {
@@ -138,7 +138,7 @@ struct LocalWeatherView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button("✕") { dismiss() } } }
             .task {
-                let urlStr = "https://open-meteo.com"
+                let urlStr = "https://" + "https://open-meteo.com" + "/v1/forecast?latitude=\(city.lat)&longitude=\(city.lng)&current_weather=true"
                 if let u = URL(string: urlStr), let (d, _) = try? await URLSession.shared.data(from: u),
                    let obj = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
                    let cw = obj["current_weather"] as? [String: Any] {

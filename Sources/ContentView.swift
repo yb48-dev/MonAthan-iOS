@@ -125,7 +125,7 @@ struct ContentView: View {
                                 menuRow("🧭", engine.tr("اتجاه القبلة", "Boussole Qibla", "Qibla Compass", "Bussola Qibla")) { activeTool = 1 }
                                 menuRow("🕌", engine.tr("أقرب المساجد", "Mosquées proches", "Nearby Mosques", "Moschee vicine")) {
                                     showTools = false
-                                    if let u = URL(string: "http://apple.com") { UIApplication.shared.open(u) }
+                                    if let u = URL(string: "http://" + "https://apple.com" + "/?q=Mosque") { UIApplication.shared.open(u) }
                                 }
                                 menuRow("📍", engine.tr("أين أنا (GPS)", "Où suis-je (GPS)", "Where am I (GPS)", "Dove sono (GPS)")) { activeTool = 11 }
                                 menuRow("📅", engine.tr("التقويم الشهري", "Calendrier mensuel", "Monthly Timetable", "Calendario mensile")) { activeTool = 2 }
