@@ -453,7 +453,7 @@ struct SettingsView: View {
                                 .font(engine.appFont(size: 18)).foregroundColor(.white).frame(maxWidth: .infinity).padding(.vertical, 14).background(Color.teal).cornerRadius(14)
                         }
                         Text(isAr ? "يوسف بشرى  \(engine.currentFlag())" : "Youssef Bouchra  \(engine.currentFlag())").font(engine.appFont(size: 14)).foregroundColor(.secondary).frame(maxWidth: .infinity, alignment: .center)
-                    }.padding()
+                    }.padding(.horizontal, 22).padding(.vertical, 10)
                 }.font(engine.appFont(size: 16, bold: false))
             }
 

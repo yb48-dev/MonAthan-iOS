@@ -143,7 +143,7 @@ class WeatherService: ObservableObject {
             if let h = obj["hourly"] as? [String: Any], let times = h["time"] as? [String],
                let temps = h["temperature_2m"] as? [Double], let codes = h["weathercode"] as? [Int] {
                 var list: [(String, String, Double)] = []
-                for idx in stride(from: 0, to: min(24, times.count), by: 3) {
+                for idx in 0..<min(24, times.count) {
                     list.append((String(times[idx].suffix(5)), self.wmoInfo(codes[idx]).0, temps[idx]))
                 }
                 self.hourly = list
@@ -152,8 +152,11 @@ class WeatherService: ObservableObject {
                let maxs = dy["temperature_2m_max"] as? [Double], let mins = dy["temperature_2m_min"] as? [Double],
                let codes = dy["weathercode"] as? [Int] {
                 var dlist: [(String, String, Double, Double)] = []
+                let df = DateFormatter(); df.dateFormat = "yyyy-MM-dd"
+                let outDf = DateFormatter(); outDf.dateFormat = "EEE dd/MM"
                 for i in 0..<min(7, dates.count) {
-                    dlist.append((String(dates[i].suffix(5)), self.wmoInfo(codes[i]).0, mins[i], maxs[i]))
+                    let lbl = df.date(from: dates[i]).map { outDf.string(from: $0) } ?? String(dates[i].suffix(5))
+                    dlist.append((lbl, self.wmoInfo(codes[i]).0, mins[i], maxs[i]))
                 }
                 self.daily = dlist
             }
