@@ -142,7 +142,9 @@ class PrayerEngine: ObservableObject {
         return flagForCountry(c.countryEn)
     }
     func boxFillColor(isDark: Bool) -> Color {
-        return Color.teal.opacity(0.20)
+        return isDark
+            ? Color(red: 18.0/255.0, green: 30.0/255.0, blue: 38.0/255.0).opacity(0.20)
+            : Color(red: 250.0/255.0, green: 252.0/255.0, blue: 1.0).opacity(0.20)
     }
 
     func tr(_ ar: String, _ fr: String, _ en: String, _ it: String) -> String {

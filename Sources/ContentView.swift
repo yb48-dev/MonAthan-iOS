@@ -155,7 +155,7 @@ struct ContentView: View {
                     }
                     .padding(18)
                     .frame(maxWidth: 360, maxHeight: 540)
-                    .background(engine.boxFillColor(isDark: isDark))
+                    .background(isDark ? Color(red: 18.0/255.0, green: 30.0/255.0, blue: 38.0/255.0).opacity(0.55) : Color(red: 250.0/255.0, green: 252.0/255.0, blue: 1.0).opacity(0.55))
                     .background(.ultraThinMaterial)
                     .cornerRadius(22)
                     .padding()
