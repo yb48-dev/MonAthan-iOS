@@ -260,7 +260,7 @@ struct SettingsView: View {
 
     func sectionBox<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         let isDark = engine.themeIdx == 3 || engine.themeIdx == 4
-        VStack(alignment: engine.appLang == 0 ? .trailing : .leading, spacing: 8) {
+        return VStack(alignment: engine.appLang == 0 ? .trailing : .leading, spacing: 8) {
             Text(title)
                 .font(engine.appFont(size: 17))
                 .foregroundColor(engine.colorFromHex(engine.hexTitles))
