@@ -54,14 +54,58 @@ struct WhereAmIGpsView: View {
             .navigationTitle(engine.tr("📍 أين أنا (GPS)", "📍 Où suis-je (GPS)", "📍 Where am I (GPS)", "📍 Dove sono (GPS)"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button("✕") { dismiss() } } }
-        }
+        }.presentationDetents([.height(330)])
+    }
+}
+
+struct NearbyMosquesView: View {
+    @ObservedObject var engine: PrayerEngine
+    @Environment(\.dismiss) var dismiss
+    @StateObject private var gps = OneShotLocationManager()
+
+    var body: some View {
+        let c = engine.cities[min(max(engine.cityIdx, 0), engine.cities.count - 1)]
+        let lat = gps.location?.coordinate.latitude ?? c.lat
+        let lng = gps.location?.coordinate.longitude ?? c.lng
+        NavigationView {
+            VStack(spacing: 14) {
+                Text("🕌 \(engine.appLang == 0 ? c.ar : c.en)")
+                    .font(engine.appFont(size: 20))
+                Text(String(format: "📍 %.4f°, %.4f°", lat, lng))
+                    .font(.caption).foregroundColor(.secondary)
+
+                Button("🗺️ \(engine.tr("فتح في خرائط Apple", "Ouvrir dans Apple Plans", "Open in Apple Maps", "Apri in Apple Mappe"))") {
+                    let s = "https://" + "https://apple.com" + "/?q=Mosque&sll=\(lat),\(lng)"
+                    if let u = URL(string: s) { UIApplication.shared.open(u) }
+                }
+                .font(engine.appFont(size: 16)).foregroundColor(.white)
+                .frame(maxWidth: .infinity).padding(.vertical, 12).background(Color.teal).cornerRadius(12)
+
+                Button("📍 \(engine.tr("فتح في خرائط Google", "Ouvrir dans Google Maps", "Open in Google Maps", "Apri in Google Maps"))") {
+                    let s = "https://" + "https://google.com" + "/maps/search/Mosque/@\(lat),\(lng),15z"
+                    if let u = URL(string: s) { UIApplication.shared.open(u) }
+                }
+                .font(engine.appFont(size: 15)).padding(.vertical, 10).frame(maxWidth: .infinity)
+                .background(.ultraThinMaterial).cornerRadius(12)
+                Spacer()
+            }
+            .padding()
+            .navigationTitle(engine.tr("🕌 أقرب المساجد", "🕌 Mosquées proches", "🕌 Nearby Mosques", "🕌 Moschee vicine"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button("✕") { dismiss() } } }
+        }.presentationDetents([.height(320)])
     }
 }
 
 struct WhiteDaysQadaView: View {
     @ObservedObject var engine: PrayerEngine
     @Environment(\.dismiss) var dismiss
-    @State private var qadaCount: Int = PrayerEngine.suite.integer(forKey: "ios_qada_days")
+    @State private var fastDays: Int = PrayerEngine.suite.integer(forKey: "ios_qada_days")
+    @State private var qadaFajr: Int = PrayerEngine.suite.integer(forKey: "ios_qada_Fajr")
+    @State private var qadaDhuhr: Int = PrayerEngine.suite.integer(forKey: "ios_qada_Dhuhr")
+    @State private var qadaAsr: Int = PrayerEngine.suite.integer(forKey: "ios_qada_Asr")
+    @State private var qadaMaghrib: Int = PrayerEngine.suite.integer(forKey: "ios_qada_Maghrib")
+    @State private var qadaIsha: Int = PrayerEngine.suite.integer(forKey: "ios_qada_Isha")
 
     var upcomingWhiteDays: [String] {
         let h = Calendar(identifier: .islamicUmmAlQura)
@@ -75,28 +119,43 @@ struct WhiteDaysQadaView: View {
         return Array(res.prefix(3))
     }
 
+    @ViewBuilder
+    func counterRow(_ label: String, value: Binding<Int>, key: String) -> some View {
+        HStack {
+            Text(label).font(engine.appFont(size: 16))
+            Spacer()
+            Button("➖") { if value.wrappedValue > 0 { value.wrappedValue -= 1; PrayerEngine.suite.set(value.wrappedValue, forKey: key) } }
+                .buttonStyle(.bordered)
+            Text("\(value.wrappedValue)").font(.headline.bold()).frame(minWidth: 34)
+            Button("➕") { value.wrappedValue += 1; PrayerEngine.suite.set(value.wrappedValue, forKey: key) }
+                .buttonStyle(.borderedProminent)
+        }
+    }
+
     var body: some View {
         NavigationView {
-            VStack(spacing: 16) {
-                VStack(spacing: 10) {
-                    Text(engine.tr("🌕 الأيام البيض القادمة (13-14-15)", "🌕 Prochains Jours Blancs (13-14-15)", "🌕 Upcoming White Days", "🌕 Prossimi Giorni Bianchi")).font(engine.appFont(size: 18))
-                    ForEach(upcomingWhiteDays, id: \.self) { line in Text(line).font(.subheadline).frame(maxWidth: .infinity, alignment: .leading) }
-                }.padding().background(.ultraThinMaterial).cornerRadius(16)
-
+            ScrollView {
                 VStack(spacing: 12) {
-                    Text(engine.tr("📿 أيام القضاء الواجبة عليّ", "📿 Mes obligations de jeûne (Qada)", "📿 My Fasting Obligations (Qada)", "📿 Giorni di digiuno (Qada)")).font(engine.appFont(size: 18))
-                    Text("\(qadaCount) \(engine.tr("يوم", "jour(s)", "day(s)", "giorni"))").font(.system(size: 38, weight: .bold)).foregroundColor(.teal)
-                    HStack(spacing: 24) {
-                        Button("➖ 1") { if qadaCount > 0 { qadaCount -= 1; PrayerEngine.suite.set(qadaCount, forKey: "ios_qada_days") } }.buttonStyle(.bordered)
-                        Button("➕ 1") { qadaCount += 1; PrayerEngine.suite.set(qadaCount, forKey: "ios_qada_days") }.buttonStyle(.borderedProminent)
-                    }
-                }.padding().background(.ultraThinMaterial).cornerRadius(16)
-                Spacer()
-            }.padding()
+                    VStack(spacing: 6) {
+                        Text(engine.tr("🌕 الأيام البيض القادمة", "🌕 Prochains Jours Blancs", "🌕 Upcoming White Days", "🌕 Giorni Bianchi")).font(engine.appFont(size: 17))
+                        ForEach(upcomingWhiteDays, id: \.self) { line in Text(line).font(.caption).frame(maxWidth: .infinity, alignment: .leading) }
+                    }.padding(10).background(.ultraThinMaterial).cornerRadius(12)
+
+                    VStack(spacing: 10) {
+                        Text(engine.tr("📿 قضاء الصيام والصلوات الخمس", "📿 Jeûne & 5 Prières à rattraper", "📿 Fasting & 5 Prayers Qada", "📿 Digiuno e 5 Preghiere")).font(engine.appFont(size: 17))
+                        counterRow(engine.tr("🌙 أيام الصيام", "🌙 Jeûne (jours)", "🌙 Fasting days", "🌙 Digiuno"), value: $fastDays, key: "ios_qada_days")
+                        counterRow(engine.prayerName("Fajr"), value: $qadaFajr, key: "ios_qada_Fajr")
+                        counterRow(engine.prayerName("Dhuhr"), value: $qadaDhuhr, key: "ios_qada_Dhuhr")
+                        counterRow(engine.prayerName("Asr"), value: $qadaAsr, key: "ios_qada_Asr")
+                        counterRow(engine.prayerName("Maghrib"), value: $qadaMaghrib, key: "ios_qada_Maghrib")
+                        counterRow(engine.prayerName("Isha"), value: $qadaIsha, key: "ios_qada_Isha")
+                    }.padding(12).background(.ultraThinMaterial).cornerRadius(14)
+                }.padding()
+            }
             .navigationTitle(engine.tr("🌕 الأيام البيض والقضاء", "🌕 Jours Blancs & Qada", "🌕 White Days & Qada", "🌕 Giorni Bianchi e Qada"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button("✕") { dismiss() } } }
-        }
+        }.presentationDetents([.medium, .large])
     }
 }
 
@@ -210,11 +269,16 @@ struct LocalWeatherView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 10) {
                     ForEach(Array(ws.daily.enumerated()), id: \.offset) { _, d in
-                        Text("\(d.0) \(d.1) \(ws.formatTemp(d.2))/\(ws.formatTemp(d.3))")
-                            .font(.caption.bold())
-                            .padding(.horizontal, 10).padding(.vertical, 7)
-                            .background(engine.boxFillColor(isDark: isDark))
-                            .cornerRadius(10)
+                        VStack(spacing: 5) {
+                            Text(d.0).font(.caption2.bold())
+                            Text(d.1).font(.title3)
+                            Text(ws.formatTemp(d.3)).font(.caption.bold()).foregroundColor(.orange)
+                            Text(ws.formatTemp(d.2)).font(.caption2).foregroundColor(.secondary)
+                        }
+                        .frame(width: 64)
+                        .padding(.vertical, 10)
+                        .background(engine.boxFillColor(isDark: isDark))
+                        .cornerRadius(12)
                     }
                 }
             }

@@ -116,6 +116,8 @@ struct QuranReaderView: View {
 
 struct DouaaView: View {
     @ObservedObject var engine: PrayerEngine
+    @State private var extraDouaas: [(String, String)] = []
+    @State private var showFileImport = false
     @Environment(\.dismiss) var dismiss
     var targetDate: Date = Date()
     var onOpenAdhkar: () -> Void
@@ -142,7 +144,7 @@ struct DouaaView: View {
     ]
 
     var displayed: [(String, String)] {
-        let all = occasionDouaas + baseDouaas
+        let all = occasionDouaas + extraDouaas + baseDouaas
         return showAll ? all : (0..<4).map { all[(seed * 4 + $0) % all.count] }
     }
 
@@ -152,6 +154,7 @@ struct DouaaView: View {
                 HStack {
                     Button("🔄 \(engine.tr("أخرى", "Autres", "More", "Altri"))") { seed += 1; showAll = false }.buttonStyle(.bordered)
                     Button("📚 \(engine.tr("الكل", "Tout", "All", "Tutti"))") { showAll = true }.buttonStyle(.bordered)
+                    Button("📁") { showFileImport = true }.buttonStyle(.bordered)
                     Button("📿 \(engine.tr("الأذكار", "Adhkar", "Adhkar", "Adhkar"))") { dismiss(); onOpenAdhkar() }.buttonStyle(.borderedProminent)
                 }
                 ScrollView {
@@ -163,6 +166,14 @@ struct DouaaView: View {
                             }.padding(12).background(Color.teal.opacity(0.12)).cornerRadius(12)
                         }
                     }.padding()
+                }
+            }
+            .fileImporter(isPresented: $showFileImport, allowedContentTypes: [.plainText]) { res in
+                if case .success(let u) = res, u.startAccessingSecurityScopedResource() {
+                    defer { u.stopAccessingSecurityScopedResource() }
+                    if let s = try? String(contentsOf: u) {
+                        extraDouaas = s.components(separatedBy: .newlines).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }.map { ($0, "") }
+                    }
                 }
             }
             .navigationTitle(engine.tr("🤲 أدعية مختارة", "🤲 Invocations (Douaa)", "🤲 Supplications", "🤲 Suppliche"))
@@ -246,7 +257,7 @@ struct HijriDualCalendarView: View {
                 Button { selectedDate = dt } label: {
                     VStack(spacing: 2) {
                         Text("\(day)").font(.subheadline.bold())
-                        Text("\(hDay)").font(.caption2).foregroundColor(.secondary)
+                        Text("\(hDay)").font(.caption2.bold()).foregroundColor(.orange)
                         if ev != nil { Circle().fill(Color.green).frame(width: 5, height: 5) }
                     }.frame(maxWidth: .infinity).padding(.vertical, 6)
                     .background(cal.isDate(dt, inSameDayAs: selectedDate) ? Color.teal.opacity(0.25) : Color.clear).cornerRadius(8)
@@ -294,19 +305,147 @@ struct HijriDualCalendarView: View {
             .navigationTitle(engine.tr("🗓️ التقويم الهجري والميلادي", "🗓️ Calendrier Hégirien & Grégorien", "🗓️ Hijri & Gregorian", "🗓️ Calendario Egira"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button("✕") { dismiss() } } }
-        }
+        }.presentationDetents([.height(470)])
     }
 }
 
-struct ExtraListSheetView: View {
+struct Names99View: View {
     @ObservedObject var engine: PrayerEngine
     @Environment(\.dismiss) var dismiss
-    let title: String; let entries: [String]
+
+    let names: [(String, String)] = [
+        ("1. الرَّحْمَنُ", "Le Tout Miséricordieux • The Most Gracious"),
+        ("2. الرَّحِيمُ", "Le Très Miséricordieux • The Most Merciful"),
+        ("3. الْمَلِكُ", "Le Souverain • The King and Owner"),
+        ("4. الْقُدُّوسُ", "Le Pur / Le Saint • The Absolutely Pure"),
+        ("5. السَّلَامُ", "La Paix • The Source of Peace"),
+        ("6. الْمُؤْمِنُ", "Le Fidèle • The Giver of Faith"),
+        ("7. الْمُهَيْمِنُ", "Le Vigilant • The Guardian"),
+        ("8. الْعَزِيزُ", "Le Tout-Puissant • The All Mighty"),
+        ("9. الْجَبَّارُ", "Le Contraignant • The Compeller"),
+        ("10. الْمُتَكَبِّرُ", "Le Superbe • The Supreme"),
+        ("11. الْخَالِقُ", "Le Créateur • The Creator"),
+        ("12. الْبَارِئُ", "Le Producteur • The Evolver"),
+        ("13. الْمُصَوِّرُ", "Le Façonneur • The Fashioner"),
+        ("14. الْغَفَّارُ", "Le Grand Pardonneur • The All-Forgiving"),
+        ("15. الْقَهَّارُ", "Le Dominateur Suprême • The Subduer"),
+        ("16. الْوَهَّابُ", "Le Donateur • The Supreme Bestower"),
+        ("17. الرَّزَّاقُ", "Le Pourvoyeur • The Provider"),
+        ("18. الْفَتَّاحُ", "L'Ouvreur • The Opener"),
+        ("19. الْعَلِيمُ", "L'Omniscient • The All-Knowing"),
+        ("20. الْحَكِيمُ", "Le Sage • The All-Wise")
+    ]
+
     var body: some View {
         NavigationView {
-            List(entries, id: \.self) { line in Text(line).font(engine.appFont(size: 17)).padding(.vertical, 4) }
-                .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button("✕") { dismiss() } } }
-        }
+            ScrollView {
+                VStack(spacing: 8) {
+                    ForEach(Array(names.enumerated()), id: \.offset) { _, item in
+                        VStack(alignment: .trailing, spacing: 3) {
+                            Text(item.0).font(engine.appFont(size: 18)).foregroundColor(.teal).frame(maxWidth: .infinity, alignment: .trailing)
+                            Text(item.1).font(.caption).foregroundColor(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .padding(.horizontal, 12).padding(.vertical, 7)
+                        .background(.ultraThinMaterial).cornerRadius(10)
+                    }
+                }.padding(.horizontal)
+            }
+            .navigationTitle(engine.tr("✨ أسماء الله الحسنى", "✨ Les 99 Noms d'Allah", "✨ 99 Names of Allah", "✨ 99 Nomi di Allah"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button("✕") { dismiss() } } }
+        }.presentationDetents([.height(410)])
+    }
+}
+
+struct ProverbsView: View {
+    @ObservedObject var engine: PrayerEngine
+    @Environment(\.dismiss) var dismiss
+    @State private var batch = 0
+    @State private var customItems: [(String, String)] = []
+    @State private var showFileImport = false
+
+    let baseProverbs: [(String, String)] = [
+        ("اللي بغا العسل يصبر لقريص النحل", "Qui veut le miel doit supporter la piqûre des abeilles."),
+        ("القناعة كنز لا يفنى", "Le contentement est un trésor inépuisable."),
+        ("يد وحدة ما كتصفقش", "Une seule main n'applaudit pas."),
+        ("اللي زرع الريح يحصد العاصفة", "Qui sème le vent récolte la tempête."),
+        ("الصبر مفتاح الفرج", "La patience est la clé de la délivrance."),
+        ("قطرة بقطرة كيحمل الواد", "Goutte après goutte, la rivière déborde."),
+        ("اللي فات مات", "Ce qui est passé est révolu."),
+        ("دير الخير وانساه", "Fais le bien et oublie-le."),
+        ("الجار قبل الدار", "Choisis le voisin avant la maison."),
+        ("كثرة الهم كتضحك", "Trop de soucis finit par faire rire.")
+    ]
+
+    var shownFive: [(String, String)] {
+        let all = customItems + baseProverbs
+        return (0..<5).map { all[(batch * 5 + $0) % all.count] }
+    }
+
+    var body: some View {
+        NavigationView {
+            VStack(spacing: 8) {
+                HStack {
+                    Button("🔄 \(engine.tr("تجديد (5)", "Renouveler (5)", "Refresh (5)", "Rinnova (5)"))") { batch += 1 }.buttonStyle(.borderedProminent)
+                    Button("📁 \(engine.tr("ملف", "Fichier", "File", "File"))") { showFileImport = true }.buttonStyle(.bordered)
+                }
+                ScrollView {
+                    VStack(spacing: 8) {
+                        ForEach(Array(shownFive.enumerated()), id: \.offset) { _, p in
+                            VStack(alignment: .trailing, spacing: 4) {
+                                Text("📜 \(p.0)").font(engine.appFont(size: 17)).frame(maxWidth: .infinity, alignment: .trailing)
+                                if !p.1.isEmpty { Text(p.1).font(.caption).foregroundColor(.secondary).frame(maxWidth: .infinity, alignment: .leading) }
+                            }.padding(10).background(.ultraThinMaterial).cornerRadius(10)
+                        }
+                    }.padding(.horizontal)
+                }
+            }
+            .navigationTitle(engine.tr("📜 حكم وأمثال مغربية", "📜 Proverbes marocains", "📜 Moroccan Proverbs", "📜 Proverbi marocchini"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button("✕") { dismiss() } } }
+            .fileImporter(isPresented: $showFileImport, allowedContentTypes: [.plainText]) { res in
+                if case .success(let u) = res, u.startAccessingSecurityScopedResource() {
+                    defer { u.stopAccessingSecurityScopedResource() }
+                    if let s = try? String(contentsOf: u) {
+                        customItems = s.components(separatedBy: .newlines).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }.map { line in
+                            let parts = line.components(separatedBy: "|")
+                            return (parts[0].trimmingCharacters(in: .whitespaces), parts.count > 1 ? parts[1].trimmingCharacters(in: .whitespaces) : "")
+                        }
+                    }
+                }
+            }
+        }.presentationDetents([.medium])
+    }
+}
+
+struct AhadithSheetView: View {
+    @ObservedObject var engine: PrayerEngine
+    @Environment(\.dismiss) var dismiss
+    @State private var extra: [String] = []
+    @State private var showFileImport = false
+
+    let base: [String] = [
+        "« إِنَّمَا الأَعْمَالُ بِالنِّيَّاتِ، وَإِنَّمَا لِكُلِّ امْرِئٍ مَا نَوَى » (متفق عليه)",
+        "« خَيْرُكُمْ مَنْ تَعَلَّمَ الْقُرْآنَ وَعَلَّمَهُ » (رواه البخاري)",
+        "« مَنْ صَامَ رَمَضَانَ إِيمَانًا وَاحْتِسَابًا غُفِرَ لَهُ مَا تَقَدَّمَ مِنْ ذَنْبِهِ » (متفق عليه)",
+        "« أَحَبُّ الأَعْمَالِ إِلَى اللَّهِ أَدْوَمُهَا وَإِنْ قَلَّ » (متفق عليه)"
+    ]
+
+    var body: some View {
+        NavigationView {
+            List(extra + base, id: \.self) { line in Text(line).font(engine.appFont(size: 17)).padding(.vertical, 4) }
+                .navigationTitle(engine.tr("🕌 أحاديث نبوية", "🕌 Ahadith", "🕌 Ahadith", "🕌 Ahadith"))
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .navigationBarLeading) { Button("📁") { showFileImport = true } }
+                    ToolbarItem(placement: .navigationBarTrailing) { Button("✕") { dismiss() } }
+                }
+                .fileImporter(isPresented: $showFileImport, allowedContentTypes: [.plainText]) { res in
+                    if case .success(let u) = res, u.startAccessingSecurityScopedResource() {
+                        defer { u.stopAccessingSecurityScopedResource() }
+                        if let s = try? String(contentsOf: u) { extra = s.components(separatedBy: .newlines).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty } }
+                    }
+                }
+        }.presentationDetents([.medium])
     }
 }

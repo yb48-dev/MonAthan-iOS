@@ -180,38 +180,16 @@ struct ContentView: View {
         case 4: QuranReaderView(engine: engine)
         case 5: AdhkarView(engine: engine) { douaaDate = Date(); activeTool = 6 }
         case 6: DouaaView(engine: engine, targetDate: douaaDate) { activeTool = 5 }
-        case 7:
-            ExtraListSheetView(engine: engine, title: engine.tr("🕌  أحاديث نبوية", "🕌  Ahadith", "🕌  Ahadith", "🕌  Ahadith"), entries: [
-                "« إِنَّمَا الأَعْمَالُ بِالنِّيَّاتِ، وَإِنَّمَا لِكُلِّ امْرِئٍ مَا نَوَى » (متفق عليه)",
-                "« خَيْرُكُمْ مَنْ تَعَلَّمَ الْقُرْآنَ وَعَلَّمَهُ » (رواه البخاري)",
-                "« مَنْ صَامَ رَمَضَانَ إِيمَانًا وَاحْتِسَابًا غُفِرَ لَهُ مَا تَقَدَّمَ مِنْ ذَنْبِهِ » (متفق عليه)",
-                "« أَحَبُّ الأَعْمَالِ إِلَى اللَّهِ أَدْوَمُهَا وَإِنْ قَلَّ » (متفق عليه)"
-            ])
-        case 8:
-            ExtraListSheetView(engine: engine, title: engine.tr("✨  أسماء الله الحسنى", "✨  99 Noms d'Allah", "✨  99 Names of Allah", "✨  99 Nomi di Allah"), entries: [
-                "الرَّحْمَنُ • الرَّحِيمُ • الْمَلِكُ • الْقُدُّوسُ • السَّلَامُ",
-                "الْمُؤْمِنُ • الْمُهَيْمِنُ • الْعَزِيزُ • الْجَبَّارُ • الْمُتَكَبِّرُ",
-                "الْخَالِقُ • الْبَارِئُ • الْمُصَوِّرُ • الْغَفَّارُ • الْقَهَّارُ",
-                "الْوَهَّابُ • الرَّزَّاقُ • الْفَتَّاحُ • الْعَلِيمُ • السَّمِيعُ • الْبَصِيرُ",
-                "اللَّطِيفُ • الْخَبِيرُ • الْحَلِيمُ • الْعَظِيمُ • الْغَفُورُ • الشَّكُورُ",
-                "الْحَفِيظُ • الْكَرِيمُ • الرَّقِيبُ • الْمُجِيبُ • الْوَاسِعُ • الْحَكِيمُ • الْوَدُودُ"
-            ])
-        case 9:
-            HijriDualCalendarView(engine: engine) { pickedDate in douaaDate = pickedDate; activeTool = 6 }
+        case 7: AhadithSheetView(engine: engine)
+        case 8: Names99View(engine: engine)
+        case 9: HijriDualCalendarView(engine: engine) { pickedDate in douaaDate = pickedDate; activeTool = 6 }
         case 11: WhereAmIGpsView(engine: engine)
         case 12: WhiteDaysQadaView(engine: engine)
         case 13: LocalWeatherView(engine: engine)
-        default:
-            ExtraListSheetView(engine: engine, title: engine.tr("📜  حكم وأمثال مغربية", "📜  Proverbes marocains", "📜  Moroccan Proverbs", "📜  Proverbi marocchini"), entries: [
-                "اللي بغا العسل يصبر لقريص النحل — Qui veut le miel supporte la piqûre des abeilles.",
-                "القناعة كنز لا يفنى — Le contentement est un trésor inépuisable.",
-                "يد وحدة ما كتصفقش — Une seule main n'applaudit pas.",
-                "اللي زرع الريح يحصد العاصفة — Qui sème le vent récolte la tempête.",
-                "الصبر مفتاح الفرج — La patience est la clé de la délivrance."
-            ])
+        case 14: NearbyMosquesView(engine: engine)
+        default: ProverbsView(engine: engine)
         }
     }
-
 
     @ViewBuilder
     func menuRow(_ icon: String, _ label: String, action: @escaping () -> Void) -> some View {
@@ -518,6 +496,7 @@ struct SettingsView: View {
 }
 struct QiblaView: View {
     @ObservedObject var engine: PrayerEngine
+    @Environment(\.dismiss) var dismiss
     @StateObject var compass = CompassManager()
 
     var qiblaAngle: Double {
@@ -563,15 +542,17 @@ struct QiblaView: View {
             if isAligned {
                 Text(engine.tr("✅ متجه نحو القبلة تماماً", "✅ Aligné vers la Qibla", "✅ Aligned with Qibla", "✅ Allineato")).font(.headline.bold()).foregroundColor(.green)
             }
-        }.padding()
+            Button(engine.tr("إغلاق ✕", "Fermer ✕", "Close ✕", "Chiudi ✕")) { dismiss() }.buttonStyle(.bordered)
+        }.padding().presentationDetents([.height(460)])
     }
 }
 
 struct MonthlyView: View {
     @ObservedObject var engine: PrayerEngine
+    @Environment(\.dismiss) var dismiss
     var body: some View {
         VStack(spacing: 0) {
-            Text(engine.tr("التقويم الشهري", "Calendrier mensuel", "Monthly Timetable", "Calendario mensile")).font(.headline.bold()).padding(.vertical, 10)
+            HStack { Spacer(); Text(engine.tr("التقويم الشهري", "Calendrier mensuel", "Monthly Timetable", "Calendario mensile")).font(.headline.bold()); Spacer(); Button("✕") { dismiss() }.font(.title3.bold()) }.padding(.horizontal).padding(.vertical, 10)
             HStack(spacing: 2) {
                 Text(engine.tr("اليوم", "Jour", "Day", "Giorno")).frame(width: 34)
                 Text(engine.prayerName("Fajr")).frame(maxWidth: .infinity)
@@ -602,13 +583,14 @@ struct MonthlyView: View {
 
 struct TasbihView: View {
     @ObservedObject var engine: PrayerEngine
+    @Environment(\.dismiss) var dismiss
     @Binding var count: Int
     var body: some View {
         VStack(spacing: 24) {
-            Text(engine.tr("السبحة الإلكترونية", "Compteur Tasbih", "Tasbih Counter", "Contatore Tasbih")).font(.title.bold())
+            HStack { Spacer(); Text(engine.tr("السبحة الإلكترونية", "Compteur Tasbih", "Tasbih Counter", "Contatore Tasbih")).font(.title2.bold()); Spacer(); Button("✕") { dismiss() }.font(.title3.bold()) }
             Text("\(count)").font(.system(size: 64, weight: .bold)).foregroundColor(.teal)
             Button("سبحان الله (+1)") { count += 1; PrayerEngine.suite.set(count, forKey: "tasbih") }.buttonStyle(.borderedProminent).font(.title2)
             Button(engine.tr("تصفير", "Réinitialiser", "Reset", "Azzera")) { count = 0; PrayerEngine.suite.set(0, forKey: "tasbih") }.foregroundColor(.red)
-        }.padding()
+        }.padding().presentationDetents([.height(330)])
     }
 }
