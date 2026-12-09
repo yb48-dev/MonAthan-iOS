@@ -299,7 +299,7 @@ struct ExtraListSheetView: View {
     let title: String; let entries: [String]
     var body: some View {
         NavigationView {
-            List(entries, id: .self) { line in Text(line).font(engine.appFont(size: 17)).padding(.vertical, 4) }
+            List(entries, id: \.self) { line in Text(line).font(engine.appFont(size: 17)).padding(.vertical, 4) }
                 .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button("✕") { dismiss() } } }
         }
