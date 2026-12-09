@@ -142,8 +142,7 @@ class PrayerEngine: ObservableObject {
         return flagForCountry(c.countryEn)
     }
     func boxFillColor(isDark: Bool) -> Color {
-        let alpha = min(max(boxOpacity, 0.15), 0.90)
-        return colorFromHex(hexBoxBg).opacity(isDark ? min(alpha, 0.45) : alpha)
+        return Color.teal.opacity(0.20)
     }
 
     func tr(_ ar: String, _ fr: String, _ en: String, _ it: String) -> String {

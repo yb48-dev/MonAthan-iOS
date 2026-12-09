@@ -184,6 +184,14 @@ struct DouaaView: View {
 }
 
 struct AdhkarView: View {
+    let afterSalat: [(String, Int)] = [
+        ("أَسْتَغْفِرُ اللَّهَ (ثلاثاً) اللَّهُمَّ أَنْتَ السَّلَامُ وَمِنْكَ السَّلَامُ تَبَارَكْتَ يَا ذَا الْجَلَالِ وَالْإِكْرَامِ", 3),
+        ("سُبْحَانَ اللَّهِ", 33),
+        ("الْحَمْدُ لِلَّهِ", 33),
+        ("اللَّهُ أَكْبَرُ", 33),
+        ("لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ", 1),
+        ("قِرَاءَةُ آيَةِ الْكُرْسِيِّ وَالْمُعَوِّذَاتِ", 1)
+    ]
     @ObservedObject var engine: PrayerEngine
     @Environment(\.dismiss) var dismiss
     var onOpenDouaa: () -> Void
@@ -206,14 +214,15 @@ struct AdhkarView: View {
     var body: some View {
         NavigationView {
             VStack(spacing: 10) {
-                Picker("", selection: $tab) {
-                    Text(engine.tr("🌅 أذكار الصباح", "🌅 Matin", "🌅 Morning", "🌅 Mattina")).tag(0)
-                    Text(engine.tr("🌇 أذكار المساء", "🌇 Soir", "🌇 Evening", "🌇 Sera")).tag(1)
+                                Picker("", selection: $tab) {
+                    Text(engine.tr("🌅 الصباح", "🌅 Matin", "🌅 Morning", "🌅 Mattina")).tag(0)
+                    Text(engine.tr("🌇 المساء", "🌇 Soir", "🌇 Evening", "🌇 Sera")).tag(1)
+                    Text(engine.tr("🕌 بعد الصلاة", "🕌 Après Salat", "🕌 After Salat", "🕌 Dopo Salat")).tag(2)
                 }.pickerStyle(.segmented).padding(.horizontal)
 
                 ScrollView {
                     VStack(spacing: 10) {
-                        ForEach(Array((tab == 0 ? morning : evening).enumerated()), id: \.offset) { idx, item in
+                        ForEach(Array((tab == 0 ? morning : (tab == 1 ? evening : afterSalat)).enumerated()), id: \.offset) { idx, item in
                             let key = tab * 100 + idx
                             let cur = counts[key] ?? 0
                             Button { if cur < item.1 { counts[key] = cur + 1 } } label: {
@@ -312,6 +321,8 @@ struct HijriDualCalendarView: View {
 struct Names99View: View {
     @ObservedObject var engine: PrayerEngine
     @Environment(\.dismiss) var dismiss
+    @State private var selectedName = "الرَّحْمَنُ"
+    @State private var nameTasbih = 0
 
     let names: [(String, String)] = [
         ("1. الرَّحْمَنُ", "Le Tout Miséricordieux • The Most Gracious"),
@@ -338,17 +349,35 @@ struct Names99View: View {
 
     var body: some View {
         NavigationView {
-            ScrollView {
-                VStack(spacing: 8) {
-                    ForEach(Array(names.enumerated()), id: \.offset) { _, item in
-                        VStack(alignment: .trailing, spacing: 3) {
-                            Text(item.0).font(engine.appFont(size: 18)).foregroundColor(.teal).frame(maxWidth: .infinity, alignment: .trailing)
-                            Text(item.1).font(.caption).foregroundColor(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+            VStack(spacing: 8) {
+                HStack(spacing: 12) {
+                    Text("📿 يَا \(selectedName)").font(engine.appFont(size: 18)).foregroundColor(.teal)
+                    Spacer()
+                    Text("\(nameTasbih)").font(.title2.bold())
+                    Button("+1") { nameTasbih += 1 }.buttonStyle(.borderedProminent)
+                    Button("↺") { nameTasbih = 0 }.buttonStyle(.bordered)
+                }
+                .padding(.horizontal, 14).padding(.vertical, 8)
+                .background(Color.teal.opacity(0.20)).cornerRadius(12).padding(.horizontal)
+
+                ScrollView {
+                    VStack(spacing: 8) {
+                        ForEach(Array(names.enumerated()), id: \.offset) { _, item in
+                            Button {
+                                let clean = item.0.components(separatedBy: ". ").last ?? item.0
+                                if selectedName != clean { selectedName = clean; nameTasbih = 0 }
+                                nameTasbih += 1
+                            } label: {
+                                VStack(alignment: .trailing, spacing: 3) {
+                                    Text(item.0).font(engine.appFont(size: 18)).foregroundColor(.teal).frame(maxWidth: .infinity, alignment: .trailing)
+                                    Text(item.1).font(.caption).foregroundColor(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+                                }
+                                .padding(.horizontal, 12).padding(.vertical, 7)
+                                .background(Color.teal.opacity(0.20)).cornerRadius(10)
+                            }
                         }
-                        .padding(.horizontal, 12).padding(.vertical, 7)
-                        .background(.ultraThinMaterial).cornerRadius(10)
-                    }
-                }.padding(.horizontal)
+                    }.padding(.horizontal)
+                }
             }
             .navigationTitle(engine.tr("✨ أسماء الله الحسنى", "✨ Les 99 Noms d'Allah", "✨ 99 Names of Allah", "✨ 99 Nomi di Allah"))
             .navigationBarTitleDisplayMode(.inline)

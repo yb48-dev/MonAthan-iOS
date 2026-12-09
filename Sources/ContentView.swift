@@ -74,12 +74,14 @@ struct ContentView: View {
                     .foregroundColor(engine.colorFromHex(engine.hexCity))
 
                 Button { activeTool = 13 } label: {
-                    Text("\(weather.icon)  \(weather.desc)  \(weather.formatTemp(weather.tempC))")
-                        .font(engine.appFont(size: 16))
-                        .foregroundColor(engine.colorFromHex(engine.hexDate))
-                        .padding(.horizontal, 14).padding(.vertical, 5)
-                        .background(engine.boxFillColor(isDark: isDark))
-                        .cornerRadius(12)
+                    HStack(spacing: 8) {
+                        WeatherPngIcon(name: weather.imgName, size: 24)
+                        Text("\(weather.desc)  \(weather.formatTemp(weather.tempC))")
+                            .font(engine.appFont(size: 16))
+                            .foregroundColor(engine.colorFromHex(engine.hexDate))
+                    }
+                    .padding(.horizontal, 14).padding(.vertical, 4)
+                    .background(Color.clear)
                 }
 
                 Text(engine.hijriDateString())
@@ -92,7 +94,7 @@ struct ContentView: View {
                     .foregroundColor(engine.colorFromHex(engine.hexRem))
                     .padding(14)
                     .frame(maxWidth: .infinity)
-                    .background(engine.boxFillColor(isDark: isDark))
+                    .background(Color.clear)
                     .cornerRadius(16)
 
                 VStack(spacing: 10) {
@@ -104,8 +106,10 @@ struct ContentView: View {
                 }
                 .padding(.vertical, 16)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(engine.boxFillColor(isDark: isDark))
+                .background(Color.clear)
                 .cornerRadius(16)
+                Text(engine.appLang == 0 ? "يوسف بشرى  \(engine.currentFlag())" : "Youssef Bouchra  \(engine.currentFlag())")
+                    .font(engine.appFont(size: 14)).foregroundColor(.secondary).padding(.bottom, 2)
             }
             .padding()
         }
@@ -384,7 +388,13 @@ struct SettingsView: View {
 
                         titleLine(engine.tr("3. الحساب والتوقيت", "3. Calcul et Heure d'été", "3. Method & DST", "3. Metodo e Ora legale"))
                         valueBox(isAr ? curMethod.ar : curMethod.en, popupKey: "method")
-                        valueBox("\(engine.tr("التوقيت الصيفي:", "Heure d'été :", "DST:", "Ora legale:")) \(dstLabel(engine.dstMode))", popupKey: "dst")
+                        HStack(spacing: 14) {
+                            Text(engine.tr("التوقيت الصيفي", "Heure d'été", "DST Offset", "Ora legale")).font(engine.appFont(size: 16))
+                            Spacer()
+                            Button { if engine.dstMode < 4 { engine.dstMode += 1 } } label: { Image(systemName: "arrowtriangle.up.fill").font(.title3).foregroundColor(.teal) }
+                            Text(dstLabel(engine.dstMode)).font(.headline.bold()).frame(minWidth: 64)
+                            Button { if engine.dstMode > -4 { engine.dstMode -= 1 } } label: { Image(systemName: "arrowtriangle.down.fill").font(.title3).foregroundColor(.teal) }
+                        }.padding(.horizontal, 14).padding(.vertical, 10).background(Color.teal.opacity(0.20)).cornerRadius(10)
 
                         titleLine(engine.tr("4. أصوات المؤذنين", "4. Choix du Moaadine", "4. Muezzin Sounds", "4. Voci Muezzin"))
                         valueBox("\(engine.tr("العادي:", "Normal :", "Normal:", "Normale:")) \(moaadineName(engine.soundNormal))", popupKey: "sndN")
@@ -430,8 +440,7 @@ struct SettingsView: View {
                             Text(engine.tr("💾  حفظ التغييرات", "💾  Enregistrer les modifications", "💾  Save Changes", "💾  Salva modifiche"))
                                 .font(engine.appFont(size: 18)).foregroundColor(.white).frame(maxWidth: .infinity).padding(.vertical, 14).background(Color.teal).cornerRadius(14)
                         }
-                        Text(isAr ? "يوسف بشرى  \(engine.currentFlag())" : "Youssef Bouchra  \(engine.currentFlag())").font(engine.appFont(size: 14)).foregroundColor(.secondary).frame(maxWidth: .infinity, alignment: .center)
-                    }.padding(.horizontal, 22).padding(.vertical, 10)
+                                            }.padding(.horizontal, 22).padding(.vertical, 10)
                 }.font(engine.appFont(size: 16, bold: false))
             }
 
